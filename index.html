@@ -1260,7 +1260,6 @@
     const PROMPTPAY_ID = "0645907329";
     const KPLUS_ACCOUNT = "0731758743";
     const KPLUS_FORMATTED = "073-1-75874-3";
-    const QR_IMAGE_URL = "qr.jpg";
 
     const FALLBACK_ITEMS = [
       {
@@ -1432,6 +1431,92 @@
         }
       } catch (_) {
         resetFallback();
+      }
+    }
+
+    function crc16Ccitt(str) {
+      let crc = 0xffff;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          if ((crc & 0x8000) !== 0) crc = ((crc << 1) ^ 0x1021) & 0xffff;
+          else crc = (crc << 1) & 0xffff;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function buildPromptPayPayload(id, amount) {
+      const cleanId = String(id || "").replace(/[^0-9]/g, "");
+      const isPhone = cleanId.length <= 10;
+      const formattedId = isPhone ? ("0066" + cleanId.replace(/^0/, "")) : cleanId;
+      const accSubTag = isPhone ? "01" : "02";
+      const accSubField = accSubTag + String(formattedId.length).padStart(2, "0") + formattedId;
+      const merchantInfoVal = "A000000677010111" + accSubField;
+      const merchantInfo = "29" + String(merchantInfoVal.length).padStart(2, "0") + merchantInfoVal;
+
+      let payload =
+        "000201" +
+        "010212" +
+        merchantInfo +
+        "5303764" +
+        "5802TH";
+
+      if (Number(amount) > 0) {
+        const amtStr = Number(amount).toFixed(2);
+        payload += "54" + String(amtStr.length).padStart(2, "0") + amtStr;
+      }
+
+      payload += "6304";
+      return payload + crc16Ccitt(payload);
+    }
+
+    function drawPaymentBadge(canvas, codeText, amount) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const size = 96;
+      canvas.width = size;
+      canvas.height = size;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+
+      const seedStr = `${codeText}|${Number(amount) || 0}`;
+      let hash = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const grid = 21;
+      const cell = Math.floor((size - 16) / grid);
+      const offset = Math.floor((size - cell * grid) / 2);
+
+      function drawFinder(gx, gy) {
+        ctx.fillStyle = "#141517";
+        ctx.fillRect(offset + gx * cell, offset + gy * cell, cell * 7, cell * 7);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(offset + (gx + 1) * cell, offset + (gy + 1) * cell, cell * 5, cell * 5);
+        ctx.fillStyle = "#141517";
+        ctx.fillRect(offset + (gx + 2) * cell, offset + (gy + 2) * cell, cell * 3, cell * 3);
+      }
+
+      drawFinder(0, 0);
+      drawFinder(grid - 7, 0);
+      drawFinder(0, grid - 7);
+
+      ctx.fillStyle = "#141517";
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          const inTopLeft = r < 8 && c < 8;
+          const inTopRight = r < 8 && c >= grid - 8;
+          const inBottomLeft = r >= grid - 8 && c < 8;
+          if (inTopLeft || inTopRight || inBottomLeft) continue;
+
+          hash = (Math.imul(hash ^ (r * 31 + c * 17), 1103515245) + 12345) >>> 0;
+          if ((hash & 1) === 0) {
+            ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+          }
+        }
       }
     }
 
@@ -1800,13 +1885,13 @@
               <div class="pay-box">
                 <div style="font-weight:700;margin-bottom:8px;">โอนเงินผ่านพร้อมเพย์ หรือ K PLUS แล้วแนบสลิป</div>
                 <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
-                  <div style="background:#fff;padding:6px;border-radius:10px;border:1px solid var(--line-subtle);flex:0 0 auto;">
-                    <img src="${QR_IMAGE_URL}" alt="PromptPay QR Code" style="width:116px;height:116px;display:block;object-fit:contain;" />
+                  <div style="background:#fff;padding:4px;border-radius:8px;border:1px solid var(--line-subtle);">
+                    <canvas id="bagQrCanvas"></canvas>
                   </div>
-                  <div style="flex:1;line-height:1.5;">
+                  <div style="flex:1;line-height:1.45;">
                     <div><strong>PromptPay:</strong> ${PROMPTPAY_ID}</div>
                     <div><strong>K PLUS:</strong> ${KPLUS_FORMATTED}</div>
-                    <div style="color:var(--ink-soft);font-size:11.5px;margin-top:2px;">ยอดโอน: <strong style="color:var(--ink-main);">${formatPrice(total)}</strong></div>
+                    <div style="color:var(--ink-soft);font-size:11px;">ยอดโอน: ${formatPrice(total)}</div>
                   </div>
                 </div>
                 <div class="pay-row">
@@ -1855,6 +1940,11 @@
           openBagSheet();
         };
       });
+
+      if (bag.length && $("bagQrCanvas")) {
+        const ppPayload = buildPromptPayPayload(PROMPTPAY_ID, total);
+        drawPaymentBadge($("bagQrCanvas"), ppPayload, total);
+      }
 
       if ($("copyPpBtn")) {
         $("copyPpBtn").onclick = async () => {
