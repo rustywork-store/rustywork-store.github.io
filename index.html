@@ -7,7 +7,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
   <style>
     :root {
       --bg-base: #3e312b;
@@ -872,6 +871,27 @@
       font-size: 12px;
     }
 
+    .qr-img-box {
+      width: 104px;
+      height: 104px;
+      background: #fff;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 104px;
+      overflow: hidden;
+    }
+
+    .qr-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
     .pay-row {
       display: flex;
       align-items: center;
@@ -1258,6 +1278,7 @@
     const ORDER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzK1EecZHVD191ryEcgD99aVHqtCNL9rkhrMe2j1rZDEv1CLxqjzfbRl11J_dyyrNhPNw/exec";
     const REPO_BASE_URL = "https://rustywork-store.github.io/";
     const IG_PROFILE_URL = "https://www.instagram.com/rusty.work_/";
+    const QR_IMAGE_FILE = "IMG_0063.jpeg";
     const PROMPTPAY_ID = "0645907329";
     const KPLUS_ACCOUNT = "0731758743";
     const KPLUS_FORMATTED = "073-1-75874-3";
@@ -1432,45 +1453,6 @@
         }
       } catch (_) {
         resetFallback();
-      }
-    }
-
-    function crc16Ccitt(str) {
-      let crc = 0xffff;
-      for (let i = 0; i < str.length; i++) {
-        crc ^= str.charCodeAt(i) << 8;
-        for (let j = 0; j < 8; j++) {
-          if ((crc & 0x8000) !== 0) crc = ((crc << 1) ^ 0x1021) & 0xffff;
-          else crc = (crc << 1) & 0xffff;
-        }
-      }
-      return crc.toString(16).toUpperCase().padStart(4, "0");
-    }
-
-    function buildPromptPayPayload(id) {
-      const cleanId = String(id || "").replace(/[^0-9]/g, "");
-      const isPhone = cleanId.length <= 10;
-      const formattedId = isPhone ? ("0066" + cleanId.replace(/^0/, "")) : cleanId;
-      const accSubTag = isPhone ? "01" : "02";
-      const accSubField = accSubTag + String(formattedId.length).padStart(2, "0") + formattedId;
-      const merchantInfoVal = "A000000677010111" + accSubField;
-      const merchantInfo = "29" + String(merchantInfoVal.length).padStart(2, "0") + merchantInfoVal;
-
-      const payload =
-        "000201" +
-        "010211" +
-        merchantInfo +
-        "5303764" +
-        "5802TH" +
-        "6304";
-      return payload + crc16Ccitt(payload);
-    }
-
-    function drawPaymentBadge(canvas, promptPayId) {
-      if (!canvas) return;
-      const payload = buildPromptPayPayload(promptPayId);
-      if (window.QRCode && typeof QRCode.toCanvas === "function") {
-        QRCode.toCanvas(canvas, payload, { width: 112, margin: 1 }, () => {});
       }
     }
 
@@ -1810,6 +1792,8 @@
 
     function openBagSheet() {
       const total = bag.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      const qrSrc = `${REPO_BASE_URL}${QR_IMAGE_FILE}?v=${Date.now()}`;
+
       openSheet(`
         <div class="sheet-top">
           <strong>Your Bag (${bag.length})</strong>
@@ -1839,8 +1823,8 @@
               <div class="pay-box">
                 <div style="font-weight:700;margin-bottom:8px;">สแกน QR พร้อมเพย์ (ระบุยอดเอง) หรือโอน K PLUS แล้วแนบสลิป</div>
                 <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
-                  <div style="background:#fff;padding:4px;border-radius:8px;border:1px solid var(--line-subtle);">
-                    <canvas id="bagQrCanvas"></canvas>
+                  <div class="qr-img-box">
+                    <img src="${qrSrc}" alt="PromptPay QR" onerror="handleImgError(this, 'QR', '${QR_IMAGE_FILE}')" />
                   </div>
                   <div style="flex:1;line-height:1.45;">
                     <div><strong>PromptPay:</strong> ${PROMPTPAY_ID}</div>
@@ -1894,10 +1878,6 @@
           openBagSheet();
         };
       });
-
-      if (bag.length && $("bagQrCanvas")) {
-        drawPaymentBadge($("bagQrCanvas"), PROMPTPAY_ID);
-      }
 
       if ($("copyPpBtn")) {
         $("copyPpBtn").onclick = async () => {
