@@ -1,0 +1,2119 @@
+
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUSTY.WORK — Studio Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #3e312b;
+      --bg-radial: radial-gradient(circle at 50% 44%, #7b665b 0%, #57463e 42%, #332722 100%);
+      --ink-light: #f6f1ed;
+      --ink-muted: rgba(246, 241, 237, 0.74);
+      --pill-white: #f8f5f2;
+      --pill-ink: #2b211c;
+      --glass-btn: rgba(255, 255, 255, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.24);
+      --surface-card: #ffffff;
+      --ink-main: #1b1614;
+      --ink-soft: #665a54;
+      --line-subtle: rgba(27, 22, 20, 0.12);
+      --accent-sold: #c92a2a;
+      --accent-ok: #1b7f4b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink-light);
+      background: var(--bg-base);
+      background-image: var(--bg-radial);
+      background-attachment: fixed;
+      transition: background-color 0.45s ease;
+    }
+
+    /* Preloader เต่าเดิน */
+    .preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg-base);
+      background-image: var(--bg-radial);
+      color: var(--ink-light);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .preloader.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .preloader-brand {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+    }
+
+    .turtle-track {
+      position: relative;
+      width: 220px;
+      height: 54px;
+      overflow: hidden;
+    }
+
+    .turtle-walker {
+      position: absolute;
+      bottom: 6px;
+      left: 0;
+      width: 58px;
+      height: 40px;
+      animation: turtleWalkAcross 2.4s linear infinite;
+    }
+
+    .turtle-body-bob {
+      width: 100%;
+      height: 100%;
+      animation: turtleBob 0.55s ease-in-out infinite;
+    }
+
+    .turtle-leg-a {
+      transform-origin: 20px 28px;
+      animation: legSwingA 0.55s ease-in-out infinite;
+    }
+
+    .turtle-leg-b {
+      transform-origin: 38px 28px;
+      animation: legSwingB 0.55s ease-in-out infinite;
+    }
+
+    .turtle-ground-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 4px;
+      height: 1.5px;
+      background: var(--glass-border);
+    }
+
+    .preloader-status {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+    }
+
+    @keyframes turtleWalkAcross {
+      0% { transform: translateX(-58px); }
+      100% { transform: translateX(220px); }
+    }
+
+    @keyframes turtleBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.5px); }
+    }
+
+    @keyframes legSwingA {
+      0%, 100% { transform: rotate(16deg); }
+      50% { transform: rotate(-18deg); }
+    }
+
+    @keyframes legSwingB {
+      0%, 100% { transform: rotate(-18deg); }
+      50% { transform: rotate(16deg); }
+    }
+
+    /* Sticky Top Navigation Header */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(46, 35, 30, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      transition: background-color 0.45s ease;
+    }
+
+    .navbar {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      text-decoration: none;
+      color: var(--ink-light);
+      gap: 2px;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+
+    .brand-logo svg {
+      width: 28px;
+      height: 15px;
+      opacity: 0.92;
+    }
+
+    .brand-logo span {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .nav-pill {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .nav-pill:hover {
+      color: var(--ink-light);
+    }
+
+    .nav-pill.active {
+      background: var(--pill-white);
+      color: var(--pill-ink);
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .nav-icon-btn {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-btn);
+      color: var(--ink-light);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+
+    .nav-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .ig-nav-btn {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .bag-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--pill-white);
+      color: var(--pill-ink);
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-drawer {
+      display: none;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px 12px;
+    }
+
+    .search-drawer.open {
+      display: block;
+    }
+
+    .search-input {
+      width: 100%;
+      max-width: 420px;
+      display: block;
+      margin: 0 auto;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(20, 15, 13, 0.55);
+      color: var(--ink-light);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    /* Layout เนื้อหาหลัก */
+    .page-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px 64px;
+    }
+
+    /* Hero 3 คอลัมน์ */
+    .hero-stage {
+      display: grid;
+      grid-template-columns: 1fr minmax(280px, 440px) 1fr;
+      align-items: center;
+      gap: 24px;
+      min-height: calc(100vh - 96px);
+      padding: 16px 0 20px;
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 430px;
+      padding: 20px 0 10px;
+    }
+
+    .hero-copy {
+      max-width: 340px;
+    }
+
+    .hero-title {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(34px, 4vw, 48px);
+      font-weight: 700;
+      line-height: 1.08;
+      margin: 0 0 14px;
+      color: var(--ink-light);
+      letter-spacing: -0.01em;
+    }
+
+    .hero-desc {
+      margin: 0 0 22px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+    }
+
+    .cta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 20px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--pill-white);
+      color: var(--pill-ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+
+    .cta-pill:hover {
+      transform: translateY(-1px);
+    }
+
+    .cta-pill:disabled {
+      background: rgba(255, 255, 255, 0.28);
+      color: var(--ink-light);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .hero-socials {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 32px;
+    }
+
+    .social-link {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      color: var(--ink-light);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.85;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .social-link:hover {
+      opacity: 1;
+      background: var(--glass-btn);
+    }
+
+    /* ตรงกลาง Showcase แบบตัดกรอบ ลอยพร้อมเงาและแสงฟุ้งด้านหลัง */
+    .hero-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .garment-showcase {
+      position: relative;
+      width: 100%;
+      max-width: 350px;
+      aspect-ratio: 4 / 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .garment-showcase::before {
+      content: "";
+      position: absolute;
+      width: 78%;
+      height: 78%;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
+      filter: blur(18px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .garment-card-stage {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      overflow: visible;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+      transition: transform 0.25s ease;
+    }
+
+    .garment-showcase:hover .garment-card-stage {
+      transform: translateY(-4px);
+    }
+
+    .garment-card-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 24px 26px rgba(10, 8, 7, 0.58));
+      transition: transform 0.25s ease, filter 0.3s ease;
+    }
+
+    .garment-card-stage.is-sold::after {
+      content: "SOLD";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-18deg);
+      padding: 8px 26px;
+      border: 2.5px solid rgba(255, 255, 255, 0.9);
+      background: rgba(201, 42, 42, 0.88);
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.24em;
+      border-radius: 6px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .garment-card-stage.is-sold img {
+      filter: grayscale(35%) brightness(0.72) drop-shadow(0 24px 26px rgba(10, 8, 7, 0.58));
+    }
+
+    .stage-floor-shadow {
+      width: 64%;
+      height: 16px;
+      margin-top: 8px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(10, 8, 7, 0.58) 0%, transparent 72%);
+    }
+
+    .center-controls {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+
+    .arrow-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--ink-light);
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.15s ease;
+    }
+
+    .arrow-circle:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(1.05);
+    }
+
+    .center-motto {
+      text-align: center;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink-light);
+      letter-spacing: 0.01em;
+    }
+
+    /* ฝั่งขวา */
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      min-height: 430px;
+      padding: 20px 0 10px;
+      text-align: right;
+    }
+
+    .price-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .item-code-pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+
+    .price-main {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--ink-light);
+    }
+
+    .price-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      max-width: 240px;
+      line-height: 1.4;
+    }
+
+    .sold-badge-inline {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-sold);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+    }
+
+    .vintage-selector {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .selector-caption {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .circle-options {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .circle-opt {
+      min-width: 42px;
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(20, 15, 13, 0.38);
+      color: var(--ink-light);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .circle-opt.active {
+      background: var(--pill-white);
+      color: var(--pill-ink);
+      border-color: var(--pill-white);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .spec-preview {
+      max-width: 250px;
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      background: rgba(20, 15, 13, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .quick-next-garment {
+      margin-top: 26px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px 6px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--ink-light);
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+
+    .quick-next-garment:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .quick-thumb {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #f8f5f2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 36px;
+    }
+
+    .quick-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .quick-meta {
+      text-align: left;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .quick-meta span {
+      display: block;
+      font-size: 9.5px;
+      color: var(--ink-muted);
+    }
+
+    /* ส่วนสต็อกทั้งหมดด้านล่าง */
+    .catalog-section {
+      margin-top: 34px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      scroll-margin-top: 84px;
+    }
+
+    .catalog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--ink-muted);
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    .archive-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 10px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .archive-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .archive-card.selected {
+      border-color: var(--pill-white);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .archive-thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(20, 15, 13, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+    }
+
+    .archive-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+    }
+
+    .archive-thumb.is-sold::after {
+      content: "SOLD";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-16deg);
+      padding: 4px 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      background: rgba(201, 42, 42, 0.88);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      border-radius: 4px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .archive-thumb.is-sold img {
+      filter: grayscale(35%) brightness(0.72) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+    }
+
+    .img-placeholder {
+      padding: 10px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .img-placeholder strong {
+      display: block;
+      color: var(--ink-light);
+      margin-bottom: 2px;
+    }
+
+    .archive-code {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+
+    .archive-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--ink-light);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .archive-bottom {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-light);
+    }
+
+    /* Sheet Modal */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 10, 8, 0.72);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface-card);
+      color: var(--ink-main);
+      border-radius: 20px;
+      padding: 18px 18px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .sheet-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .close-btn {
+      border: 0;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+
+    .pay-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: #f6f3f0;
+      border: 1px solid var(--line-subtle);
+      margin: 12px 0;
+      font-size: 12px;
+    }
+
+    .pay-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      border-top: 1px solid var(--line-subtle);
+    }
+
+    .pay-row:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .mini-copy-btn {
+      border: 1px solid var(--line-subtle);
+      background: #fff;
+      color: var(--ink-main);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-main);
+      margin-bottom: 4px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--line-subtle);
+      background: #fff;
+      font-size: 12.5px;
+      color: var(--ink-main);
+      outline: none;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border: 0;
+      background: #2b211c;
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    .btn-primary:disabled {
+      background: #9aa0a6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line-subtle);
+      background: #fff;
+      color: var(--ink-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    .success-banner {
+      text-align: center;
+      padding: 14px 12px;
+      border-radius: 14px;
+      background: rgba(27, 127, 75, 0.09);
+      border: 1px solid rgba(27, 127, 75, 0.25);
+      margin-bottom: 12px;
+    }
+
+    .success-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background: var(--accent-ok);
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .receipt-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: #f6f3f0;
+      border: 1px solid var(--line-subtle);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-main);
+      margin-bottom: 14px;
+    }
+
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--line-subtle);
+    }
+
+    .receipt-line:last-child {
+      border-bottom: 0;
+    }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: var(--pill-white);
+      color: var(--pill-ink);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* Responsive สำหรับหน้าจอมือถือ */
+    @media (max-width: 860px) {
+      .navbar {
+        flex-wrap: wrap;
+        padding: 12px 16px 10px;
+        gap: 10px;
+      }
+
+      .search-drawer {
+        padding: 0 16px 10px;
+      }
+
+      .page-shell {
+        padding: 0 16px 56px;
+      }
+
+      .nav-pills {
+        order: 3;
+        width: 100%;
+        justify-content: flex-start;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+      }
+
+      .nav-pills::-webkit-scrollbar {
+        display: none;
+      }
+
+      .nav-pill {
+        flex: 0 0 auto;
+        font-size: 12px;
+        padding: 5px 12px;
+      }
+
+      .hero-stage {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        gap: 20px;
+        padding-top: 12px;
+      }
+
+      .hero-center {
+        order: 1;
+      }
+
+      .hero-right {
+        order: 2;
+        min-height: auto;
+        align-items: center;
+        text-align: center;
+        padding: 0;
+      }
+
+      .price-block, .vintage-selector {
+        align-items: center;
+      }
+
+      .hero-left {
+        order: 3;
+        min-height: auto;
+        align-items: center;
+        text-align: center;
+        padding: 6px 0 0;
+      }
+
+      .hero-socials {
+        justify-content: center;
+        margin-top: 20px;
+      }
+
+      .catalog-section {
+        scroll-margin-top: 112px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="preloader" class="preloader" aria-hidden="true">
+    <div class="preloader-brand">RUSTY.WORK</div>
+    <div class="turtle-track">
+      <div class="turtle-walker">
+        <div class="turtle-body-bob">
+          <svg viewBox="0 0 64 44" width="58" height="40" fill="none">
+            <g class="turtle-leg-b">
+              <rect x="35" y="27" width="6" height="10" rx="3" fill="currentColor" opacity="0.7" />
+              <rect x="19" y="27" width="6" height="10" rx="3" fill="currentColor" opacity="0.7" />
+            </g>
+            <g class="turtle-leg-a">
+              <rect x="37" y="27" width="6" height="10" rx="3" fill="currentColor" />
+              <rect x="21" y="27" width="6" height="10" rx="3" fill="currentColor" />
+            </g>
+            <path d="M9 27 L15 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+            <ellipse cx="51" cy="24" rx="7" ry="5.5" fill="currentColor" />
+            <circle cx="53.5" cy="22.5" r="1.2" fill="var(--bg-base)" />
+            <path d="M15 28 C15 15, 45 15, 45 28 Z" fill="currentColor" />
+            <path d="M23 19 L26 24 L34 24 L37 19" stroke="var(--bg-base)" stroke-width="1.5" fill="none" />
+          </svg>
+        </div>
+      </div>
+      <div class="turtle-ground-line"></div>
+    </div>
+    <div class="preloader-status">LOADING ARCHIVE...</div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div class="sticky-header">
+    <header class="navbar">
+      <a id="brandHomeBtn" class="brand-logo" aria-label="RUSTY.WORK Home">
+        <svg viewBox="0 0 44 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 6 C22 3.2 25.5 2.5 25.5 5.2 C25.5 7 22 7.8 22 9.5" />
+          <path d="M4 19 L22 9.5 L40 19 Z" />
+        </svg>
+        <span>RUSTY.WORK</span>
+      </a>
+
+      <nav id="navPills" class="nav-pills" aria-label="Categories"></nav>
+
+      <div class="nav-actions">
+        <a class="nav-icon-btn ig-nav-btn" href="https://www.instagram.com/rusty.work_/" target="_blank" rel="noopener" title="Instagram @rusty.work_" aria-label="Instagram @rusty.work_">IG</a>
+        <button id="searchBtn" class="nav-icon-btn" type="button" title="ค้นหาสินค้า" aria-label="Search">⌕</button>
+        <button id="syncBtn" class="nav-icon-btn" type="button" title="ซิงก์สต็อกจาก Google Sheets" aria-label="Sync">↻</button>
+        <button id="bagBtn" class="nav-icon-btn" type="button" title="ถุงสินค้า" aria-label="Bag">
+          🛍️
+          <span id="bagCountBadge" class="bag-badge">0</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="searchDrawer" class="search-drawer">
+      <input
+        id="searchInput"
+        class="search-input"
+        type="search"
+        placeholder="ค้นหารหัส รุ่น ขนาด เช่น B136, Double Knee, 30x30..."
+      />
+    </div>
+  </div>
+
+  <div class="page-shell">
+    <main class="hero-stage">
+      <!-- ฝั่งซ้าย -->
+      <section class="hero-left">
+        <div class="hero-copy">
+          <h1 class="hero-title">Wear Confidence<br />Define Your Style.</h1>
+          <p class="hero-desc">
+            คัดสรรเสื้อผ้ามือสองและเวิร์กแวร์วินเทจของแท้ที่มีเพียงชิ้นเดียวในสต็อก ตรวจสอบสภาพและวัดขนาดจริงทุกตัวก่อนลงขาย
+          </p>
+          <button id="heroAddBagBtn" class="cta-pill" type="button">
+            <span id="heroCtaText">Get the look</span>
+            <span>&gt;</span>
+          </button>
+        </div>
+
+        <div class="hero-socials">
+          <a class="social-link" href="https://www.instagram.com/rusty.work_/" target="_blank" rel="noopener" title="Instagram @rusty.work_">IG</a>
+          <button id="copyHeroLinkBtn" class="social-link" type="button" title="คัดลอกลิงก์ร้าน">URL</button>
+          <button id="openArchiveScrollBtn" class="social-link" type="button" title="ดูสต็อกทั้งหมด">ALL</button>
+        </div>
+      </section>
+
+      <!-- ตรงกลาง -->
+      <section class="hero-center">
+        <div id="garmentShowcase" class="garment-showcase" title="คลิกเพื่อสลับด้านหน้า / ด้านหลัง">
+          <div id="heroGarmentStage" class="garment-card-stage"></div>
+        </div>
+        <div class="stage-floor-shadow"></div>
+
+        <div class="center-controls">
+          <button id="prevItemBtn" class="arrow-circle" type="button" aria-label="Previous item">&lt;</button>
+          <div class="center-motto">Dress Better.<br />Feel Better.</div>
+          <button id="nextItemBtn" class="arrow-circle" type="button" aria-label="Next item">&gt;</button>
+        </div>
+      </section>
+
+      <!-- ฝั่งขวา -->
+      <section class="hero-right">
+        <div class="price-block">
+          <div id="heroItemCode" class="item-code-pill">B136 MOS</div>
+          <div id="heroItemPrice" class="price-main">฿3,900</div>
+          <div id="heroItemTitle" class="price-sub">Carhartt Double Knee Original Dungaree Fit 2014's</div>
+        </div>
+
+        <div class="vintage-selector">
+          <div class="selector-caption">มุมมอง &amp; สถานะสินค้ามือสอง (1-of-1)</div>
+          <div class="circle-options">
+            <button id="optFrontBtn" class="circle-opt active" type="button">FRONT</button>
+            <button id="optBackBtn" class="circle-opt" type="button">BACK</button>
+            <button id="optOneOfOneBtn" class="circle-opt" type="button">1 OF 1</button>
+            <button id="optStatusBtn" class="circle-opt" type="button">READY</button>
+          </div>
+          <div id="heroItemSpec" class="spec-preview">
+            Size 30x30 · Waist (วัดจริง) 36" · Length (ยาว) 40" · Leg opening (ปลายขา) 9" · Condition 9/10
+          </div>
+        </div>
+
+        <button id="quickNextBtn" class="quick-next-garment" type="button" title="ดูตัวถัดไป">
+          <div id="quickNextThumb" class="quick-thumb"></div>
+          <div class="quick-meta">
+            <strong id="quickNextCode">NEXT PIECE</strong>
+            <span>กดดูชิ้นถัดไป</span>
+          </div>
+        </button>
+      </section>
+    </main>
+
+    <!-- ตารางรวมสินค้าทั้งหมดในสต็อกด้านล่าง -->
+    <section id="catalogSection" class="catalog-section">
+      <div class="catalog-head">
+        <span>RUSTY.WORK ARCHIVE · เลือกดูสินค้าทั้งหมด</span>
+        <span id="catalogCountLabel">0 ITEMS</span>
+      </div>
+      <div id="catalogGrid" class="catalog-grid"></div>
+    </section>
+  </div>
+
+  <div id="backdrop" class="backdrop" role="dialog" aria-modal="true">
+    <div id="sheet" class="sheet"></div>
+  </div>
+
+  <script>
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSyT9Uedi-alOB2QHaAe8vUv1dL_SioJW1-WDSCmSYsD2-CziXG2Pa7qThygS0SxOmqvrhPJkA0q-Bn/pub?gid=0&single=true&output=csv";
+    const ORDER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzK1EecZHVD191ryEcgD99aVHqtCNL9rkhrMe2j1rZDEv1CLxqjzfbRl11J_dyyrNhPNw/exec";
+    const REPO_BASE_URL = "https://rustywork-store.github.io/";
+    const IG_PROFILE_URL = "https://www.instagram.com/rusty.work_/";
+    const PROMPTPAY_ID = "0645907329";
+    const KPLUS_ACCOUNT = "0731758743";
+    const KPLUS_FORMATTED = "073-1-75874-3";
+
+    const FALLBACK_ITEMS = [
+      {
+        id: "B136 MOS",
+        category: "Double Knee",
+        title: "Carhartt Double Knee Original Dungaree Fit 2014's",
+        price: 3900,
+        spec: "Size 30x30 · Waist (วัดจริง) 36\" · Length (ยาว) 40\" · Leg opening (ปลายขา) 9\" · Condition 9/10",
+        sold: false,
+        frontImg: "IMG_5547.png",
+        backImg: ""
+      }
+    ];
+
+    const CATEGORIES = [
+      { key: "all", label: "Home" },
+      { key: "Double Knee", label: "Double Knee" },
+      { key: "Jackets", label: "Jackets" },
+      { key: "Tops & Tees", label: "Tops & Tees" },
+      { key: "Archive / Sold", label: "Sold Archive" }
+    ];
+
+    let items = [...FALLBACK_ITEMS];
+    let activeCategory = "all";
+    let searchQuery = "";
+    let activeIndex = 0;
+    let activeSide = "front";
+    let bag = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    function hidePreloader() {
+      const el = $("preloader");
+      if (el && !el.classList.contains("hide")) {
+        el.classList.add("hide");
+      }
+    }
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function formatPrice(num) {
+      const n = Number(num) || 0;
+      return "฿" + n.toLocaleString("en-US");
+    }
+
+    function parseBoolean(val) {
+      if (typeof val === "boolean") return val;
+      return String(val || "").trim().toUpperCase() === "TRUE";
+    }
+
+    function normalizeImgPath(src) {
+      const raw = String(src || "").trim();
+      if (!raw) return "";
+      if (/^https?:\/\//i.test(raw)) return raw;
+      return REPO_BASE_URL + raw.replace(/^\.?\//, "");
+    }
+
+    function handleImgError(imgEl, code, side) {
+      const box = document.createElement("div");
+      box.className = "img-placeholder";
+      const strong = document.createElement("strong");
+      strong.textContent = code || "ITEM";
+      box.appendChild(strong);
+      box.appendChild(document.createTextNode(side || "PHOTO"));
+      if (imgEl && imgEl.parentNode) {
+        imgEl.parentNode.replaceChild(box, imgEl);
+      }
+    }
+
+    function renderMedia(src, fallbackCode, sideLabel) {
+      const cleanSrc = normalizeImgPath(src);
+      if (!cleanSrc) {
+        return `<div class="img-placeholder"><strong>${fallbackCode}</strong>${sideLabel}</div>`;
+      }
+      const safeSrc = cleanSrc.replace(/"/g, "&quot;");
+      const safeCode = String(fallbackCode || "").replace(/'/g, "");
+      const safeSide = String(sideLabel || "").replace(/'/g, "");
+      return `<img src="${safeSrc}" alt="${safeCode} ${safeSide}" onerror="handleImgError(this, '${safeCode}', '${safeSide}')" />`;
+    }
+
+    function applyDynamicToneFromImg(imgEl) {
+      const root = document.documentElement;
+      const fallbackBase = "#3e312b";
+      const fallbackRadial = "radial-gradient(circle at 50% 44%, #7b665b 0%, #57463e 42%, #332722 100%)";
+      const fallbackHeader = "rgba(46, 35, 30, 0.84)";
+
+      const resetFallback = () => {
+        root.style.setProperty("--bg-base", fallbackBase);
+        root.style.setProperty("--bg-radial", fallbackRadial);
+        const hdr = document.querySelector(".sticky-header");
+        if (hdr) hdr.style.background = fallbackHeader;
+      };
+
+      if (!imgEl || !imgEl.complete || !imgEl.naturalWidth) {
+        resetFallback();
+        return;
+      }
+
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 24;
+        canvas.height = 24;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(imgEl, 0, 0, 24, 24);
+        const data = ctx.getImageData(0, 0, 24, 24).data;
+
+        let bestColor = null;
+        let bestScore = -1;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const a = data[i + 3];
+          if (a < 128) continue;
+
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+
+          const max = Math.max(r, g, b);
+          const min = Math.min(r, g, b);
+          const sat = max === 0 ? 0 : (max - min) / max;
+          const lum = (r + g + b) / 3;
+
+          if (lum > 35 && lum < 235) {
+            const score = sat * 2 + (1 - Math.abs(lum - 130) / 130);
+            if (score > bestScore) {
+              bestScore = score;
+              bestColor = { r, g, b };
+            }
+          }
+        }
+
+        if (!bestColor) {
+          resetFallback();
+          return;
+        }
+
+        const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+        const mid = {
+          r: clamp(bestColor.r * 0.92),
+          g: clamp(bestColor.g * 0.92),
+          b: clamp(bestColor.b * 0.92)
+        };
+        const deep = {
+          r: clamp(bestColor.r * 0.45),
+          g: clamp(bestColor.g * 0.45),
+          b: clamp(bestColor.b * 0.45)
+        };
+        const edge = {
+          r: clamp(bestColor.r * 0.28),
+          g: clamp(bestColor.g * 0.28),
+          b: clamp(bestColor.b * 0.28)
+        };
+
+        root.style.setProperty("--bg-base", `rgb(${edge.r}, ${edge.g}, ${edge.b})`);
+        root.style.setProperty(
+          "--bg-radial",
+          `radial-gradient(circle at 50% 44%, rgb(${mid.r}, ${mid.g}, ${mid.b}) 0%, rgb(${deep.r}, ${deep.g}, ${deep.b}) 52%, rgb(${edge.r}, ${edge.g}, ${edge.b}) 100%)`
+        );
+
+        const hdr = document.querySelector(".sticky-header");
+        if (hdr) {
+          hdr.style.background = `rgba(${edge.r}, ${edge.g}, ${edge.b}, 0.84)`;
+        }
+      } catch (_) {
+        resetFallback();
+      }
+    }
+
+    function crc16Ccitt(str) {
+      let crc = 0xffff;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          if ((crc & 0x8000) !== 0) crc = ((crc << 1) ^ 0x1021) & 0xffff;
+          else crc = (crc << 1) & 0xffff;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function buildPromptPayPayload(id, amount) {
+      const cleanId = String(id || "").replace(/[^0-9]/g, "");
+      const isPhone = cleanId.length <= 10;
+      const formattedId = isPhone ? ("0066" + cleanId.replace(/^0/, "")) : cleanId;
+      const accSubTag = isPhone ? "01" : "02";
+      const accSubField = accSubTag + String(formattedId.length).padStart(2, "0") + formattedId;
+      const merchantInfoVal = "A000000677010111" + accSubField;
+      const merchantInfo = "29" + String(merchantInfoVal.length).padStart(2, "0") + merchantInfoVal;
+
+      let payload =
+        "000201" +
+        "010212" +
+        merchantInfo +
+        "5303764" +
+        "5802TH";
+
+      if (Number(amount) > 0) {
+        const amtStr = Number(amount).toFixed(2);
+        payload += "54" + String(amtStr.length).padStart(2, "0") + amtStr;
+      }
+
+      payload += "6304";
+      return payload + crc16Ccitt(payload);
+    }
+
+    function drawPaymentBadge(canvas, codeText, amount) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const size = 96;
+      canvas.width = size;
+      canvas.height = size;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+
+      const seedStr = `${codeText}|${Number(amount) || 0}`;
+      let hash = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const grid = 21;
+      const cell = Math.floor((size - 16) / grid);
+      const offset = Math.floor((size - cell * grid) / 2);
+
+      function drawFinder(gx, gy) {
+        ctx.fillStyle = "#141517";
+        ctx.fillRect(offset + gx * cell, offset + gy * cell, cell * 7, cell * 7);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(offset + (gx + 1) * cell, offset + (gy + 1) * cell, cell * 5, cell * 5);
+        ctx.fillStyle = "#141517";
+        ctx.fillRect(offset + (gx + 2) * cell, offset + (gy + 2) * cell, cell * 3, cell * 3);
+      }
+
+      drawFinder(0, 0);
+      drawFinder(grid - 7, 0);
+      drawFinder(0, grid - 7);
+
+      ctx.fillStyle = "#141517";
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          const inTopLeft = r < 8 && c < 8;
+          const inTopRight = r < 8 && c >= grid - 8;
+          const inBottomLeft = r >= grid - 8 && c < 8;
+          if (inTopLeft || inTopRight || inBottomLeft) continue;
+
+          hash = (Math.imul(hash ^ (r * 31 + c * 17), 1103515245) + 12345) >>> 0;
+          if ((hash & 1) === 0) {
+            ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const parts = String(reader.result || "").split(",");
+          resolve({
+            base64: parts[1] || "",
+            mime: file.type || "image/jpeg"
+          });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function generateOrderCode() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `RW-${y}${m}${d}-${rand}`;
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cur = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cur += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(cur);
+            cur = "";
+          } else if (ch === "\n" || (ch === "\r" && next === "\n")) {
+            row.push(cur);
+            if (row.some((c) => c.trim() !== "")) rows.push(row);
+            row = [];
+            cur = "";
+            if (ch === "\r") i++;
+          } else {
+            cur += ch;
+          }
+        }
+      }
+
+      if (cur.length > 0 || row.length > 0) {
+        row.push(cur);
+        if (row.some((c) => c.trim() !== "")) rows.push(row);
+      }
+
+      if (rows.length < 2) return [];
+      const headers = rows[0].map((h) => h.trim().toLowerCase());
+      return rows.slice(1).map((r) => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = (r[idx] || "").trim();
+        });
+        return {
+          id: obj.id || obj.code || "",
+          category: obj.category || "Double Knee",
+          title: obj.title || obj.name || "",
+          price: Number(String(obj.price || "0").replace(/[^0-9.]/g, "")) || 0,
+          spec: obj.spec || "",
+          sold: parseBoolean(obj.sold),
+          frontImg: obj.frontimg || obj.front_img || "",
+          backImg: obj.backimg || obj.back_img || ""
+        };
+      }).filter((x) => x.id || x.title);
+    }
+
+    async function syncFromSheet(notify = false) {
+      if (!SHEET_CSV_URL) {
+        renderAll();
+        if (notify) showToast("กำลังใช้ข้อมูลตั้งต้น");
+        return;
+      }
+      try {
+        const sep = SHEET_CSV_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${SHEET_CSV_URL}${sep}_ts=${Date.now()}`, { cache: "no-store" });
+        const csv = await res.text();
+        const parsed = parseCSV(csv);
+        if (parsed.length > 0) {
+          items = parsed;
+          activeIndex = 0;
+          activeSide = "front";
+          renderAll();
+          if (notify) showToast("ซิงก์ข้อมูลจาก Google Sheets แล้ว");
+        } else if (notify) {
+          showToast("ไม่พบแถวข้อมูลในชีต");
+        }
+      } catch (_) {
+        if (notify) showToast("ซิงก์ไม่สำเร็จ ตรวจสอบลิงก์ CSV");
+      }
+    }
+
+    function getFilteredItems() {
+      return items.filter((item) => {
+        let catMatch = true;
+        if (activeCategory === "Archive / Sold") {
+          catMatch = Boolean(item.sold);
+        } else if (activeCategory !== "all") {
+          catMatch = item.category.toLowerCase() === activeCategory.toLowerCase() && !item.sold;
+        }
+
+        const q = searchQuery.trim().toLowerCase();
+        const searchMatch =
+          !q ||
+          [item.id, item.category, item.title, item.spec]
+            .join(" ")
+            .toLowerCase()
+            .includes(q);
+
+        return catMatch && searchMatch;
+      });
+    }
+
+    function renderNavPills() {
+      const wrap = $("navPills");
+      wrap.innerHTML = CATEGORIES.map((cat) => `
+        <button class="nav-pill ${activeCategory === cat.key ? "active" : ""}" type="button" data-cat="${cat.key}">
+          ${cat.label}
+        </button>
+      `).join("");
+
+      wrap.querySelectorAll(".nav-pill").forEach((btn) => {
+        btn.onclick = () => {
+          activeCategory = btn.dataset.cat;
+          activeIndex = 0;
+          activeSide = "front";
+          renderAll();
+        };
+      });
+    }
+
+    function renderHeroStage() {
+      const list = getFilteredItems();
+      if (list.length === 0) {
+        $("heroGarmentStage").classList.remove("is-sold");
+        $("heroGarmentStage").innerHTML = `<div class="img-placeholder"><strong>NO ITEMS</strong>ไม่พบสินค้าในหมวดนี้</div>`;
+        $("heroItemCode").textContent = "RUSTY.WORK";
+        $("heroItemPrice").textContent = "-";
+        $("heroItemTitle").textContent = "ไม่มีรายการในหมวดหมู่ที่เลือก";
+        $("heroItemSpec").textContent = "ลองเลือกหมวด Home เพื่อดูสต็อกทั้งหมด";
+        $("heroAddBagBtn").disabled = true;
+        $("heroCtaText").textContent = "Unavailable";
+        $("quickNextThumb").innerHTML = "";
+        $("quickNextCode").textContent = "NONE";
+        applyDynamicToneFromImg(null);
+        return;
+      }
+
+      if (activeIndex >= list.length) activeIndex = 0;
+      if (activeIndex < 0) activeIndex = list.length - 1;
+
+      const current = list[activeIndex];
+      const nextItem = list[(activeIndex + 1) % list.length];
+      const imgSrc = activeSide === "back" && current.backImg ? current.backImg : current.frontImg;
+      const sideText = activeSide === "back" ? "BACK" : "FRONT";
+
+      $("heroGarmentStage").innerHTML = renderMedia(imgSrc, current.id, sideText);
+      $("heroGarmentStage").classList.toggle("is-sold", Boolean(current.sold));
+
+      const heroImg = $("heroGarmentStage").querySelector("img");
+      if (heroImg) {
+        heroImg.crossOrigin = "anonymous";
+        heroImg.addEventListener("load", () => applyDynamicToneFromImg(heroImg), { once: true });
+        if (heroImg.complete && heroImg.naturalWidth) {
+          applyDynamicToneFromImg(heroImg);
+        }
+      } else {
+        applyDynamicToneFromImg(null);
+      }
+
+      $("heroItemCode").textContent = `${current.id} · ${current.category}`;
+      $("heroItemPrice").innerHTML = current.sold
+        ? `<span class="sold-badge-inline">SOLD OUT</span>`
+        : formatPrice(current.price);
+      $("heroItemTitle").textContent = current.title;
+      $("heroItemSpec").textContent = current.spec || "สินค้ามือสองของแท้ 1-of-1 คัดสภาพพร้อมใช้งาน";
+
+      $("optFrontBtn").classList.toggle("active", activeSide === "front");
+      $("optBackBtn").classList.toggle("active", activeSide === "back");
+      $("optOneOfOneBtn").classList.add("active");
+      $("optStatusBtn").textContent = current.sold ? "SOLD" : "READY";
+      $("optStatusBtn").classList.toggle("active", !current.sold);
+
+      const ctaBtn = $("heroAddBagBtn");
+      ctaBtn.disabled = Boolean(current.sold);
+      $("heroCtaText").textContent = current.sold ? "Sold Out" : "Add to Bag";
+      ctaBtn.onclick = () => {
+        if (current.sold) return;
+        bag.push(current);
+        renderBagBadge();
+        showToast(`เพิ่ม ${current.id} ลงถุงแล้ว`);
+      };
+
+      $("quickNextThumb").innerHTML = renderMedia(nextItem.frontImg, nextItem.id, "NEXT");
+      $("quickNextCode").textContent = `${nextItem.id} (${activeIndex + 1}/${list.length})`;
+    }
+
+    function renderCatalogGrid() {
+      const list = getFilteredItems();
+      $("catalogCountLabel").textContent = `${list.length} ${list.length === 1 ? "ITEM" : "ITEMS"}`;
+
+      $("catalogGrid").innerHTML = list.map((item, idx) => `
+        <div class="archive-card ${idx === activeIndex ? "selected" : ""}" data-idx="${idx}">
+          <div class="archive-thumb ${item.sold ? "is-sold" : ""}">${renderMedia(item.frontImg, item.id, "FRONT")}</div>
+          <div class="archive-code">${item.id}</div>
+          <div class="archive-title">${item.title}</div>
+          <div class="archive-bottom">
+            <span>${formatPrice(item.price)}</span>
+            ${item.sold ? `<span style="color:#ff8787;">SOLD</span>` : `<span style="font-size:10.5px;opacity:0.8;">1-OF-1</span>`}
+          </div>
+        </div>
+      `).join("");
+
+      $("catalogGrid").querySelectorAll(".archive-card").forEach((card) => {
+        card.onclick = () => {
+          activeIndex = Number(card.dataset.idx);
+          activeSide = "front";
+          renderHeroStage();
+          renderCatalogGrid();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+      });
+    }
+
+    function renderBagBadge() {
+      $("bagCountBadge").textContent = String(bag.length);
+    }
+
+    function renderAll() {
+      renderNavPills();
+      renderHeroStage();
+      renderCatalogGrid();
+      renderBagBadge();
+    }
+
+    function openSheet(html) {
+      $("sheet").innerHTML = html;
+      $("backdrop").classList.add("open");
+    }
+
+    function closeSheet() {
+      $("backdrop").classList.remove("open");
+    }
+
+    function openOrderSuccessSheet(order) {
+      const summaryText = [
+        `สั่งซื้อสำเร็จ · เลขอ้างอิง ${order.orderCode}`,
+        `สินค้า: ${order.itemsText}`,
+        `ยอดชำระ: ${formatPrice(order.total)}`,
+        `ผู้รับ: ${order.name} (${order.phone})`,
+        `ที่อยู่: ${order.address}`,
+        `สถานะ: ส่งสลิปเข้าระบบแล้ว รอตรวจสอบ`
+      ].join("\n");
+
+      openSheet(`
+        <div class="sheet-top">
+          <strong>ORDER CONFIRMED</strong>
+          <button id="closeSheetBtn" class="close-btn" type="button">Close ×</button>
+        </div>
+
+        <div class="success-banner">
+          <div class="success-badge">✓</div>
+          <div style="font-size:16px;font-weight:800;color:var(--ink-main);">สั่งซื้อและส่งสลิปสำเร็จแล้ว</div>
+          <div style="font-size:12px;color:var(--ink-soft);margin-top:4px;">
+            ระบบได้รับข้อมูลและสลิปของคุณเรียบร้อย ทางร้านจะเร่งตรวจสอบและจัดส่งให้ครับ
+          </div>
+        </div>
+
+        <div class="receipt-box">
+          <div class="receipt-line">
+            <span style="color:var(--ink-soft);">เลขอ้างอิง</span>
+            <strong>${order.orderCode}</strong>
+          </div>
+          <div class="receipt-line">
+            <span style="color:var(--ink-soft);">สถานะ</span>
+            <strong style="color:var(--accent-ok);">รับคำสั่งซื้อแล้ว (แนบสลิปแล้ว)</strong>
+          </div>
+          <div class="receipt-line">
+            <span style="color:var(--ink-soft);">รายการสินค้า</span>
+            <strong style="text-align:right;max-width:65%;">${order.itemsText}</strong>
+          </div>
+          <div class="receipt-line">
+            <span style="color:var(--ink-soft);">ยอดรวม</span>
+            <strong>${formatPrice(order.total)}</strong>
+          </div>
+          <div class="receipt-line">
+            <span style="color:var(--ink-soft);">ผู้รับ</span>
+            <strong style="text-align:right;max-width:65%;">${order.name} · ${order.phone}</strong>
+          </div>
+          <div class="receipt-line">
+            <span style="color:var(--ink-soft);">ที่อยู่จัดส่ง</span>
+            <span style="text-align:right;max-width:65%;">${order.address}</span>
+          </div>
+        </div>
+
+        <button id="copyReceiptBtn" class="btn-secondary" type="button">คัดลอกรายละเอียดคำสั่งซื้อ</button>
+        <button id="notifyIgBtn" class="btn-secondary" type="button">ทัก IG @rusty.work_ แจ้งชื่อ</button>
+        <button id="backStoreBtn" class="btn-primary" type="button">กลับหน้าร้าน</button>
+      `);
+
+      $("closeSheetBtn").onclick = closeSheet;
+      $("backStoreBtn").onclick = closeSheet;
+
+      $("copyReceiptBtn").onclick = async () => {
+        try { await navigator.clipboard.writeText(summaryText); } catch (_) {}
+        showToast("คัดลอกรายละเอียดคำสั่งซื้อแล้ว");
+      };
+
+      $("notifyIgBtn").onclick = async () => {
+        try { await navigator.clipboard.writeText(summaryText); } catch (_) {}
+        showToast("คัดลอกสรุปออเดอร์แล้ว กำลังเปิด IG");
+        window.open(IG_PROFILE_URL, "_blank", "noopener");
+      };
+    }
+
+    function openBagSheet() {
+      const total = bag.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      openSheet(`
+        <div class="sheet-top">
+          <strong>Your Bag (${bag.length})</strong>
+          <button id="closeSheetBtn" class="close-btn" type="button">Close ×</button>
+        </div>
+        ${
+          bag.length
+            ? bag.map((item, idx) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line-subtle);font-size:13px;">
+                  <div>
+                    <strong>${item.id}</strong> · ${item.title}
+                    <div style="color:var(--ink-soft);font-size:12px;">${formatPrice(item.price)}</div>
+                  </div>
+                  <button class="close-btn" data-remove="${idx}" type="button">ลบ</button>
+                </div>
+              `).join("")
+            : `<p style="color:var(--ink-soft);font-size:13px;">ยังไม่มีสินค้าในถุงครับ</p>`
+        }
+        <div style="display:flex;justify-content:space-between;font-weight:700;margin:12px 0 8px;">
+          <span>ยอดรวม</span>
+          <span>${formatPrice(total)}</span>
+        </div>
+
+        ${
+          bag.length
+            ? `
+              <div class="pay-box">
+                <div style="font-weight:700;margin-bottom:8px;">โอนเงินผ่านพร้อมเพย์ หรือ K PLUS แล้วแนบสลิป</div>
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+                  <div style="background:#fff;padding:4px;border-radius:8px;border:1px solid var(--line-subtle);">
+                    <canvas id="bagQrCanvas"></canvas>
+                  </div>
+                  <div style="flex:1;line-height:1.45;">
+                    <div><strong>PromptPay:</strong> ${PROMPTPAY_ID}</div>
+                    <div><strong>K PLUS:</strong> ${KPLUS_FORMATTED}</div>
+                    <div style="color:var(--ink-soft);font-size:11px;">ยอดโอน: ${formatPrice(total)}</div>
+                  </div>
+                </div>
+                <div class="pay-row">
+                  <span>พร้อมเพย์: <strong>${PROMPTPAY_ID}</strong></span>
+                  <button type="button" id="copyPpBtn" class="mini-copy-btn">คัดลอก</button>
+                </div>
+                <div class="pay-row">
+                  <span>K PLUS: <strong>${KPLUS_FORMATTED}</strong></span>
+                  <button type="button" id="copyKplusBtn" class="mini-copy-btn">คัดลอก</button>
+                </div>
+              </div>
+
+              <form id="checkoutForm">
+                <div class="form-group">
+                  <label class="form-label" for="custName">ชื่อ-นามสกุล *</label>
+                  <input id="custName" name="name" class="form-input" type="text" required placeholder="กรอกชื่อผู้รับ" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="custPhone">เบอร์โทรศัพท์ *</label>
+                  <input id="custPhone" name="phone" class="form-input" type="tel" required placeholder="08x-xxx-xxxx" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="custAddress">ที่อยู่จัดส่ง *</label>
+                  <textarea id="custAddress" name="address" class="form-input" rows="2" required placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"></textarea>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="slipFile">แนบรูปสลิปการโอนเงิน *</label>
+                  <input id="slipFile" name="slip" class="form-input" type="file" accept="image/*" required />
+                </div>
+                <button id="submitOrderBtn" class="btn-primary" type="submit">ยืนยันคำสั่งซื้อ &amp; ส่งสลิป</button>
+              </form>
+            `
+            : ""
+        }
+
+        <button id="copyAllBagBtn" class="btn-secondary" type="button" ${bag.length ? "" : "disabled"}>
+          คัดลอกรายการสั่งซื้อ &amp; เปิด IG
+        </button>
+      `);
+
+      $("closeSheetBtn").onclick = closeSheet;
+      $("sheet").querySelectorAll("[data-remove]").forEach((btn) => {
+        btn.onclick = () => {
+          bag.splice(Number(btn.dataset.remove), 1);
+          renderBagBadge();
+          openBagSheet();
+        };
+      });
+
+      if (bag.length && $("bagQrCanvas")) {
+        const ppPayload = buildPromptPayPayload(PROMPTPAY_ID, total);
+        drawPaymentBadge($("bagQrCanvas"), ppPayload, total);
+      }
+
+      if ($("copyPpBtn")) {
+        $("copyPpBtn").onclick = async () => {
+          try { await navigator.clipboard.writeText(PROMPTPAY_ID); } catch (_) {}
+          showToast("คัดลอกพร้อมเพย์แล้ว");
+        };
+      }
+
+      if ($("copyKplusBtn")) {
+        $("copyKplusBtn").onclick = async () => {
+          try { await navigator.clipboard.writeText(KPLUS_ACCOUNT); } catch (_) {}
+          showToast("คัดลอกเลขบัญชี K PLUS แล้ว");
+        };
+      }
+
+      const checkoutForm = $("checkoutForm");
+      if (checkoutForm) {
+        checkoutForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const slipInput = $("slipFile");
+          const file = slipInput && slipInput.files ? slipInput.files[0] : null;
+          if (!file) {
+            showToast("กรุณาแนบรูปสลิปก่อนครับ");
+            return;
+          }
+
+          const submitBtn = $("submitOrderBtn");
+          submitBtn.disabled = true;
+          submitBtn.textContent = "กำลังส่งคำสั่งซื้อ...";
+
+          try {
+            const slip = await fileToBase64(file);
+            const fd = new FormData(checkoutForm);
+            const orderCode = generateOrderCode();
+            const itemsText = bag.map((x) => `${x.id ? x.id + " - " : ""}${x.title} (${formatPrice(x.price)})`).join(", ");
+            const payload = {
+              orderCode,
+              name: String(fd.get("name") || "").trim(),
+              phone: String(fd.get("phone") || "").trim(),
+              address: String(fd.get("address") || "").trim(),
+              itemIds: bag.map((x) => x.id).filter(Boolean),
+              itemsText,
+              total,
+              slipBase64: slip.base64,
+              slipMime: slip.mime
+            };
+
+            await fetch(ORDER_WEBHOOK_URL, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(payload)
+            });
+
+            bag = [];
+            renderBagBadge();
+            showToast("สั่งซื้อสำเร็จแล้ว");
+            openOrderSuccessSheet(payload);
+          } catch (_) {
+            showToast("ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง");
+            submitBtn.disabled = false;
+            submitBtn.textContent = "ยืนยันคำสั่งซื้อ & ส่งสลิป";
+          }
+        };
+      }
+
+      const copyBtn = $("copyAllBagBtn");
+      if (copyBtn) {
+        copyBtn.onclick = async () => {
+          const lines = bag.map((x, i) => `${i + 1}. ${x.id} - ${x.title} (${formatPrice(x.price)})`).join("\n");
+          const msg = `สั่งซื้อสินค้า RUSTY.WORK:\n${lines}\nรวม: ${formatPrice(total)}`;
+          try { await navigator.clipboard.writeText(msg); } catch (_) {}
+          showToast("คัดลอกรายการในถุงแล้ว");
+          window.open(IG_PROFILE_URL, "_blank", "noopener");
+        };
+      }
+    }
+
+    /* Event Listeners */
+    $("brandHomeBtn").addEventListener("click", () => {
+      activeCategory = "all";
+      searchQuery = "";
+      activeIndex = 0;
+      activeSide = "front";
+      renderAll();
+    });
+
+    $("searchBtn").addEventListener("click", () => {
+      const drawer = $("searchDrawer");
+      drawer.classList.toggle("open");
+      if (drawer.classList.contains("open")) $("searchInput").focus();
+    });
+
+    $("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      activeIndex = 0;
+      renderHeroStage();
+      renderCatalogGrid();
+    });
+
+    $("syncBtn").addEventListener("click", () => syncFromSheet(true));
+    $("bagBtn").addEventListener("click", openBagSheet);
+
+    $("prevItemBtn").addEventListener("click", () => {
+      const list = getFilteredItems();
+      if (!list.length) return;
+      activeIndex = (activeIndex - 1 + list.length) % list.length;
+      activeSide = "front";
+      renderHeroStage();
+      renderCatalogGrid();
+    });
+
+    $("nextItemBtn").addEventListener("click", () => {
+      const list = getFilteredItems();
+      if (!list.length) return;
+      activeIndex = (activeIndex + 1) % list.length;
+      activeSide = "front";
+      renderHeroStage();
+      renderCatalogGrid();
+    });
+
+    $("quickNextBtn").addEventListener("click", () => {
+      const list = getFilteredItems();
+      if (!list.length) return;
+      activeIndex = (activeIndex + 1) % list.length;
+      activeSide = "front";
+      renderHeroStage();
+      renderCatalogGrid();
+    });
+
+    $("garmentShowcase").addEventListener("click", () => {
+      activeSide = activeSide === "front" ? "back" : "front";
+      renderHeroStage();
+    });
+
+    $("optFrontBtn").addEventListener("click", () => {
+      activeSide = "front";
+      renderHeroStage();
+    });
+
+    $("optBackBtn").addEventListener("click", () => {
+      activeSide = "back";
+      renderHeroStage();
+    });
+
+    $("optOneOfOneBtn").addEventListener("click", () => {
+      showToast("สินค้ามือสองแท้ มีเพียง 1 ชิ้นในสต็อกครับ");
+    });
+
+    $("optStatusBtn").addEventListener("click", () => {
+      const list = getFilteredItems();
+      const cur = list[activeIndex];
+      if (!cur) return;
+      showToast(cur.sold ? "ตัวนี้ขายแล้ว (SOLD)" : "พร้อมจัดส่งทันทีครับ");
+    });
+
+    $("copyHeroLinkBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(window.location.href); } catch (_) {}
+      showToast("คัดลอกลิงก์ร้านแล้ว");
+    });
+
+    $("openArchiveScrollBtn").addEventListener("click", () => {
+      $("catalogSection").scrollIntoView({ behavior: "smooth" });
+    });
+
+    $("backdrop").addEventListener("click", (e) => {
+      if (e.target === $("backdrop")) closeSheet();
+    });
+
+    renderAll();
+
+    Promise.allSettled([
+      syncFromSheet(false),
+      new Promise((resolve) => setTimeout(resolve, 900))
+    ]).finally(() => {
+      hidePreloader();
+    });
+
+    setTimeout(hidePreloader, 2500);
+  </script>
+</body>
+</html>
