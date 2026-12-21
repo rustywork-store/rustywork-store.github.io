@@ -2683,5 +2683,83 @@
 
     setTimeout(hidePreloader, 2500);
   </script>
+  <style>
+  .page-shell { overflow-x: clip; }
+
+  /* รูปชิ้นถัดไป: มุมขวาล่าง ไม่มีกรอบและข้อความ */
+  .quick-next-garment,
+  .quick-next-garment:hover {
+    flex-direction: column;
+    align-self: flex-end;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .quick-next-garment::after {
+    content: "";
+    width: 70px;
+    height: 10px;
+    background: radial-gradient(ellipse, rgba(10,8,7,.55), transparent 70%);
+  }
+  .quick-next-garment .quick-thumb {
+    width: 110px;
+    height: 120px;
+    flex: 0 0 120px;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+    transition: transform .2s ease;
+  }
+  .quick-next-garment:hover .quick-thumb { transform: translate(-4px, -4px); }
+  .quick-thumb img { filter: drop-shadow(0 8px 8px rgba(0,0,0,.4)); }
+  .quick-thumb .img-placeholder,
+  .quick-thumb .img-placeholder strong { color: var(--ink-light); }
+  .quick-meta { display: none; }
+</style>
+
+<script>
+  $("quickNextBtn").setAttribute("aria-label", "ดูชิ้นถัดไป");
+
+  const originalStepItem = stepItem;
+
+  stepItem = function (delta) {
+    const box = $("garmentShowcase");
+    const stage = $("heroGarmentStage");
+    box.querySelectorAll(".stage-ghost").forEach((el) => el.remove());
+
+    if (getFilteredItems().length < 2 ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      originalStepItem(delta);
+      return;
+    }
+
+    // สำเนาชิ้นเดิมไว้เล่นแอนิเมชันขาออก
+    const ghost = stage.cloneNode(true);
+    ghost.removeAttribute("id");
+    ghost.classList.add("stage-ghost");
+    ghost.style.position = "absolute";
+    ghost.style.inset = "0";
+    box.appendChild(ghost);
+
+    originalStepItem(delta);
+
+    // ถัดไป: เข้าจากขวาล่าง ออกซ้ายบน / ย้อนกลับ: สลับทิศ
+    const x = box.offsetWidth * 0.7 * delta;
+    const y = box.offsetHeight * 0.5 * delta;
+    const timing = { duration: 600, easing: "cubic-bezier(.22,.8,.25,1)" };
+
+    stage.animate([
+      { transform: `translate(${x}px, ${y}px) scale(.35)`, opacity: 0 },
+      { transform: "translate(0, 0) scale(1)", opacity: 1 }
+    ], timing);
+
+    ghost.animate([
+      { transform: "translate(0, 0) scale(1)", opacity: 1 },
+      { transform: `translate(${-x}px, ${-y}px) scale(.6)`, opacity: 0 }
+    ], { ...timing, fill: "forwards" }).onfinish = () => ghost.remove();
+  };
+</script>
 </body>
 </html>
