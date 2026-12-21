@@ -2761,5 +2761,1198 @@
     ], { ...timing, fill: "forwards" }).onfinish = () => ghost.remove();
   };
 </script>
+  2026.12.21 วันจันทร์
+17:07 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀ /**
+ * RUSTY.WORK — Order webhook (Google Apps Script)
+ * - ตรวจสินค้า/ราคาจากชีตสต็อก (แท็บแรก) ไม่เชื่อยอดจากหน้าเว็บ
+ * - บันทึกออเดอร์ลงแท็บ "Orders"
+ * - ส่งอีเมลแจ้งเตือนเข้า Gmail พร้อมแนบสลิป
+ *
+ * วิธีใช้: เปิด Apps Script ที่ผูกกับชีตสต็อก (Extensions > Apps Script)
+ * วางโค้ดนี้แทนของเดิม แล้ว Deploy > Manage deployments > แก้ deployment เดิม
+ * > Version: New version > Deploy (URL เดิมจะใช้ต่อได้)
+ */
+
+const NOTIFY_EMAIL = "YOUR_EMAIL@gmail.com"; // <-- เปลี่ยนเป็นอีเมลที่จะรับแจ้งเตือน
+const SHOP_NAME = "RUSTY.WORK";
+const ORDERS_SHEET_NAME = "Orders";
+const MARK_SOLD_ON_ORDER = false; // true = ตั้ง sold=TRUE ให้อัตโนมัติทันทีที่มีออเดอร์ (กันขายซ้ำ)
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+
+    const data = JSON.parse(e.postData.contents);
+    const name = clean_(data.name);
+    const phone = clean_(data.phone);
+    const address = clean_(data.address);
+    const orderCode = clean_(data.orderCode) || ("RW-" + Date.now());
+    const itemIds = Array.isArray(data.itemIds) ? data.itemIds.map(clean_).filter(Boolean) : [];
+
+    if (!name || !phone || !address) return json_({ ok: false, error: "ข้อมูลผู้รับไม่ครบ" });
+    if (itemIds.length === 0) return json_({ ok: false, error: "ไม่มีสินค้าในคำสั่งซื้อ" });
+    if (!data.slipBase64) return json_({ ok: false, error: "ไม่พบไฟล์สลิป" });
+
+    // 1) ตรวจสินค้าและคำนวณยอดจากชีต
+    const stock = readStock_();
+    const lines = [];
+    let total = 0;
+    for (const id of itemIds) {
+      const row = stock.byId[id.toLowerCase()];
+      if (!row) return json_({ ok: false, error: "ไม่พบสินค้า " + id });
+      if (row.sold) return json_({ ok: false, error: "สินค้า " + id + " ขายไปแล้ว" });
+      lines.push(row);
+      total += row.price;
+    }
+
+    // 2) เตรียมสลิป
+    const mime = clean_(data.slipMime) || "image/jpeg";
+    const ext = (mime.split("/")[1] || "jpg").replace("jpeg", "jpg");
+    const slipBlob = Utilities
+      .newBlob(Utilities.base64Decode(data.slipBase64), mime, orderCode + "-slip." + ext);
+
+    // 3) บันทึกลงชีต Orders
+    const ss = SpreadsheetApp.getActive();
+    let sh = ss.getSheetByName(ORDERS_SHEET_NAME);
+    if (!sh) {
+      sh = ss.insertSheet(ORDERS_SHEET_NAME);
+      sh.appendRow(["time", "orderCode", "name", "phone", "address", "items", "total", "status"]);
+    }
+    sh.appendRow([
+      new Date(), orderCode, name, phone, address,
+      lines.map(function (l) { return l.id + " - " + l.title; }).join(" | "),
+      total, "รอตรวจสลิป"
+    ]);
+
+    // 4) ตั้ง sold อัตโนมัติ (ถ้าเปิดใช้)
+    if (MARK_SOLD_ON_ORDER) markSold_(stock, lines);
+
+    // 5) ส่งอีเมล — ถ้าส่งไม่สำเร็จ ไม่ทำให้ออเดอร์ล้ม
+    try {
+      sendOrderEmail_({
+        orderCode: orderCode, name: name, phone: phone, address: address,
+        lines: lines, total: total, slipBlob: slipBlob,
+        clientTotal: Number(data.total) || 0
+      });
+    } catch (mailErr) {
+      console.error("Email failed: " + mailErr);
+    }
+
+    return json_({ ok: true, orderCode: orderCode, total: total });
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, error: String(err && err.message ? err.message : err) });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+// ใช้ทดสอบว่า deploy แล้วเข้าถึงได้
+function doGet() {
+  return json_({ ok: true, service: SHOP_NAME + " order webhook" });
+}
+
+/* ---------- Email ---------- */
+
+function sendOrderEmail_(o) {
+  const thb = function (n) { return "฿" + Number(n).toLocaleString("en-US"); };
+
+  const rowsHtml = o.lines.map(function (l) {
+    return "<tr><td style='padding:6px 10px;border-bottom:1px solid #eee;'><b>" + esc_(l.id) + "</b><br>" +
+      esc_(l.title) + "</td><td style='padding:6px 10px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap;'>" +
+      thb(l.price) + "</td></tr>";
+  }).join("");
+
+  const mismatch = o.clientTotal && o.clientTotal !== o.total
+    ? "<p style='color:#c92a2a;'><b>⚠ ยอดจากหน้าเว็บ (" + thb(o.clientTotal) + ") ไม่ตรงกับยอดในชีต (" + thb(o.total) + ") ตรวจสลิปให้ดี</b></p>"
+    : "";
+
+  const html =
+    "<div style='font-family:Arial,sans-serif;font-size:14px;color:#222;max-width:560px;'>" +
+    "<h2 style='margin:0 0 4px;'>🛍️ ออเดอร์ใหม่ " + esc_(o.orderCode) + "</h2>" +
+    "<p style='margin:0 0 12px;color:#666;'>" + SHOP_NAME + " — แนบสลิปการโอนมาในอีเมลนี้แล้ว</p>" +
+    mismatch +
+    "<table style='width:100%;border-collapse:collapse;'>" + rowsHtml +
+    "<tr><td style='padding:8px 10px;text-align:right;'><b>ยอดรวม</b></td>" +
+    "<td style='padding:8px 10px;text-align:right;'><b>" + thb(o.total) + "</b></td></tr></table>" +
+    "<h3 style='margin:16px 0 4px;'>ผู้รับ</h3>" +
+    "<p style='margin:0;'>" + esc_(o.name) + "<br>โทร " + esc_(o.phone) + "<br>" +
+    esc_(o.address).replace(/\n/g, "<br>") + "</p>" +
+    "</div>";
+
+  const text =
+    "ออเดอร์ใหม่ " + o.orderCode + "\n\n" +
+    o.lines.map(function (l) { return l.id + " - " + l.title + " (" + thb(l.price) + ")"; }).join("\n") +
+    "\n\nยอดรวม " + thb(o.total) + "\nผู้รับ: " + o.name + " โทร " + o.phone + "\nที่อยู่: " + o.address;
+
+  MailApp.sendEmail({
+    to: NOTIFY_EMAIL,
+    subject: "[" + SHOP_NAME + "] ออเดอร์ใหม่ " + o.orderCode + " · " + thb(o.total),
+    body: text,
+    htmlBody: html,
+    attachments: [o.slipBlob],
+    name: SHOP_NAME + " Orders"
+  });
+}
+
+/* ---------- Stock ---------- */
+
+// อ่านแท็บแรกของชีต (gid=0) ตามหัวคอลัมน์: id/code, title/name, price, sold
+function readStock_() {
+  const sh = SpreadsheetApp.getActive().getSheets()[0];
+  const values = sh.getDataRange().getValues();
+  const headers = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  const col = function () {
+    for (var i = 0; i < arguments.length; i++) {
+      var idx = headers.indexOf(arguments[i]);
+      if (idx !== -1) return idx;
+    }
+    return -1;
+  };
+  const cId = col("id", "code");
+  const cTitle = col("title", "name");
+  const cPrice = col("price");
+  const cSold = col("sold");
+  if (cId === -1 || cPrice === -1) throw new Error("ชีตสต็อกต้องมีคอลัมน์ id และ price");
+
+  const byId = {};
+  for (var r = 1; r < values.length; r++) {
+    var id = String(values[r][cId] || "").trim();
+    if (!id) continue;
+    var soldRaw = cSold === -1 ? false : values[r][cSold];
+    byId[id.toLowerCase()] = {
+      id: id,
+      title: cTitle === -1 ? "" : String(values[r][cTitle] || "").trim(),
+      price: Number(String(values[r][cPrice]).replace(/[^0-9.]/g, "")) || 0,
+      sold: soldRaw === true || String(soldRaw).trim().toUpperCase() === "TRUE",
+      rowIndex: r + 1,
+      soldCol: cSold === -1 ? -1 : cSold + 1
+    };
+  }
+  return { sheet: sh, byId: byId };
+}
+
+function markSold_(stock, lines) {
+  lines.forEach(function (l) {
+    if (l.soldCol > 0) stock.sheet.getRange(l.rowIndex, l.soldCol).setValue(true);
+  });
+}
+
+/* ---------- Utils ---------- */
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function clean_(s) {
+  return String(s == null ? "" : s).trim().slice(0, 1000);
+}
+
+function esc_(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+17:15 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀ /**
+ * RUSTY.WORK — Order webhook (Google Apps Script)
+ * - ตรวจสินค้า/ราคาจากชีตสต็อก (แท็บแรก) ไม่เชื่อยอดจากหน้าเว็บ
+ * - บันทึกออเดอร์ลงแท็บ "Orders"
+ * - ส่งอีเมลแจ้งเตือนเข้า Gmail พร้อมแนบสลิป
+ *
+ * วิธีใช้:
+ * 1) วางโค้ดนี้แทนของเดิมทั้งหมด
+ * 2) แก้ NOTIFY_EMAIL (และ SPREADSHEET_ID ถ้าสคริปต์ไม่ได้ผูกกับชีต)
+ * 3) บันทึก > เลือกฟังก์ชัน doGet > เรียกใช้ > อนุญาตสิทธิ์
+ * 4) Deploy > Manage deployments > แก้ deployment เดิม
+ *    > Version: New version > Deploy (URL เดิมจะใช้ต่อได้)
+ */
+
+const NOTIFY_EMAIL = "YOUR_EMAIL@gmail.com"; // <-- เปลี่ยนเป็นอีเมลที่จะรับแจ้งเตือน
+const SHOP_NAME = "RUSTY.WORK";
+const ORDERS_SHEET_NAME = "Orders";
+const MARK_SOLD_ON_ORDER = false; // true = ตั้ง sold=TRUE ให้อัตโนมัติทันทีที่มีออเดอร์ (กันขายซ้ำ)
+
+// ถ้าสคริปต์ไม่ได้ผูกกับชีต (สร้างจาก script.google.com โดยตรง) ให้ใส่ ID ชีตตรงนี้
+// ID คือตัวอักษรยาวๆ ในลิงก์ตอนเปิดชีตแก้ไข ระหว่าง /d/ กับ /edit (ไม่ใช่ลิงก์ publish ที่ขึ้นต้น 2PACX)
+// ถ้าสคริปต์ผูกกับชีตอยู่แล้ว ปล่อยว่างไว้ได้
+const SPREADSHEET_ID = "";
+
+function ss_() {
+  return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActive();
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+
+    const data = JSON.parse(e.postData.contents);
+    const name = clean_(data.name);
+    const phone = clean_(data.phone);
+    const address = clean_(data.address);
+    const orderCode = clean_(data.orderCode) || ("RW-" + Date.now());
+    const itemIds = Array.isArray(data.itemIds) ? data.itemIds.map(clean_).filter(Boolean) : [];
+
+    if (!name || !phone || !address) return json_({ ok: false, error: "ข้อมูลผู้รับไม่ครบ" });
+    if (itemIds.length === 0) return json_({ ok: false, error: "ไม่มีสินค้าในคำสั่งซื้อ" });
+    if (!data.slipBase64) return json_({ ok: false, error: "ไม่พบไฟล์สลิป" });
+
+    // 1) ตรวจสินค้าและคำนวณยอดจากชีต
+    const stock = readStock_();
+    const lines = [];
+    let total = 0;
+    for (const id of itemIds) {
+      const row = stock.byId[id.toLowerCase()];
+      if (!row) return json_({ ok: false, error: "ไม่พบสินค้า " + id });
+      if (row.sold) return json_({ ok: false, error: "สินค้า " + id + " ขายไปแล้ว" });
+      lines.push(row);
+      total += row.price;
+    }
+
+    // 2) เตรียมสลิป
+    const mime = clean_(data.slipMime) || "image/jpeg";
+    const ext = (mime.split("/")[1] || "jpg").replace("jpeg", "jpg");
+    const slipBlob = Utilities
+      .newBlob(Utilities.base64Decode(data.slipBase64), mime, orderCode + "-slip." + ext);
+
+    // 3) บันทึกลงชีต Orders
+    const ss = ss_();
+    let sh = ss.getSheetByName(ORDERS_SHEET_NAME);
+    if (!sh) {
+      sh = ss.insertSheet(ORDERS_SHEET_NAME);
+      sh.appendRow(["time", "orderCode", "name", "phone", "address", "items", "total", "status"]);
+    }
+    sh.appendRow([
+      new Date(), orderCode, name, phone, address,
+      lines.map(function (l) { return l.id + " - " + l.title; }).join(" | "),
+      total, "รอตรวจสลิป"
+    ]);
+
+    // 4) ตั้ง sold อัตโนมัติ (ถ้าเปิดใช้)
+    if (MARK_SOLD_ON_ORDER) markSold_(stock, lines);
+
+    // 5) ส่งอีเมล — ถ้าส่งไม่สำเร็จ ไม่ทำให้ออเดอร์ล้ม
+    try {
+      sendOrderEmail_({
+        orderCode: orderCode, name: name, phone: phone, address: address,
+        lines: lines, total: total, slipBlob: slipBlob,
+        clientTotal: Number(data.total) || 0
+      });
+    } catch (mailErr) {
+      console.error("Email failed: " + mailErr);
+    }
+
+    return json_({ ok: true, orderCode: orderCode, total: total });
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, error: String(err && err.message ? err.message : err) });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+// ใช้ทดสอบว่า deploy แล้วเข้าถึงได้
+function doGet() {
+  return json_({ ok: true, service: SHOP_NAME + " order webhook" });
+}
+
+/* ---------- Email ---------- */
+
+function sendOrderEmail_(o) {
+  const thb = function (n) { return "฿" + Number(n).toLocaleString("en-US"); };
+
+  const rowsHtml = o.lines.map(function (l) {
+    return "<tr><td style='padding:6px 10px;border-bottom:1px solid #eee;'><b>" + esc_(l.id) + "</b><br>" +
+      esc_(l.title) + "</td><td style='padding:6px 10px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap;'>" +
+      thb(l.price) + "</td></tr>";
+  }).join("");
+
+  const mismatch = o.clientTotal && o.clientTotal !== o.total
+    ? "<p style='color:#c92a2a;'><b>⚠ ยอดจากหน้าเว็บ (" + thb(o.clientTotal) + ") ไม่ตรงกับยอดในชีต (" + thb(o.total) + ") ตรวจสลิปให้ดี</b></p>"
+    : "";
+
+  const html =
+    "<div style='font-family:Arial,sans-serif;font-size:14px;color:#222;max-width:560px;'>" +
+    "<h2 style='margin:0 0 4px;'>🛍️ ออเดอร์ใหม่ " + esc_(o.orderCode) + "</h2>" +
+    "<p style='margin:0 0 12px;color:#666;'>" + SHOP_NAME + " — แนบสลิปการโอนมาในอีเมลนี้แล้ว</p>" +
+    mismatch +
+    "<table style='width:100%;border-collapse:collapse;'>" + rowsHtml +
+    "<tr><td style='padding:8px 10px;text-align:right;'><b>ยอดรวม</b></td>" +
+    "<td style='padding:8px 10px;text-align:right;'><b>" + thb(o.total) + "</b></td></tr></table>" +
+    "<h3 style='margin:16px 0 4px;'>ผู้รับ</h3>" +
+    "<p style='margin:0;'>" + esc_(o.name) + "<br>โทร " + esc_(o.phone) + "<br>" +
+    esc_(o.address).replace(/\n/g, "<br>") + "</p>" +
+    "</div>";
+
+  const text =
+    "ออเดอร์ใหม่ " + o.orderCode + "\n\n" +
+    o.lines.map(function (l) { return l.id + " - " + l.title + " (" + thb(l.price) + ")"; }).join("\n") +
+    "\n\nยอดรวม " + thb(o.total) + "\nผู้รับ: " + o.name + " โทร " + o.phone + "\nที่อยู่: " + o.address;
+
+  MailApp.sendEmail({
+    to: NOTIFY_EMAIL,
+    subject: "[" + SHOP_NAME + "] ออเดอร์ใหม่ " + o.orderCode + " · " + thb(o.total),
+    body: text,
+    htmlBody: html,
+    attachments: [o.slipBlob],
+    name: SHOP_NAME + " Orders"
+  });
+}
+
+/* ---------- Stock ---------- */
+
+// อ่านแท็บแรกของชีต (gid=0) ตามหัวคอลัมน์: id/code, title/name, price, sold
+function readStock_() {
+  const sh = ss_().getSheets()[0];
+  const values = sh.getDataRange().getValues();
+  const headers = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  const col = function () {
+    for (var i = 0; i < arguments.length; i++) {
+      var idx = headers.indexOf(arguments[i]);
+      if (idx !== -1) return idx;
+    }
+    return -1;
+  };
+  const cId = col("id", "code");
+  const cTitle = col("title", "name");
+  const cPrice = col("price");
+  const cSold = col("sold");
+  if (cId === -1 || cPrice === -1) throw new Error("ชีตสต็อกต้องมีคอลัมน์ id และ price");
+
+  const byId = {};
+  for (var r = 1; r < values.length; r++) {
+    var id = String(values[r][cId] || "").trim();
+    if (!id) continue;
+    var soldRaw = cSold === -1 ? false : values[r][cSold];
+    byId[id.toLowerCase()] = {
+      id: id,
+      title: cTitle === -1 ? "" : String(values[r][cTitle] || "").trim(),
+      price: Number(String(values[r][cPrice]).replace(/[^0-9.]/g, "")) || 0,
+      sold: soldRaw === true || String(soldRaw).trim().toUpperCase() === "TRUE",
+      rowIndex: r + 1,
+      soldCol: cSold === -1 ? -1 : cSold + 1
+    };
+  }
+  return { sheet: sh, byId: byId };
+}
+
+function markSold_(stock, lines) {
+  lines.forEach(function (l) {
+    if (l.soldCol > 0) stock.sheet.getRange(l.rowIndex, l.soldCol).setValue(true);
+  });
+}
+
+/* ---------- Utils ---------- */
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function clean_(s) {
+  return String(s == null ? "" : s).trim().slice(0, 1000);
+}
+
+function esc_(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+18:00 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀ /**
+ * RUSTY.WORK — Order webhook (Google Apps Script)
+ *
+ * ทำอะไรบ้าง
+ * - ตรวจสินค้า/ราคาจากชีตสต็อก (แท็บแรก) และคำนวณค่าส่งเอง ไม่เชื่อยอดจากหน้าเว็บ
+ * - บันทึกออเดอร์ลงแท็บ "Orders" (สร้างและเติมหัวคอลัมน์ให้อัตโนมัติ)
+ * - ส่งอีเมลแจ้งร้านเข้า Gmail พร้อมแนบสลิป
+ * - ส่งอีเมลยืนยันออเดอร์ให้ลูกค้า (ถ้าลูกค้ากรอกอีเมล)
+ * - เมื่อกรอกเลขพัสดุในคอลัมน์ tracking ของแท็บ Orders จะส่งอีเมลแจ้งลูกค้าอัตโนมัติ
+ *   (ต้องรันฟังก์ชัน setupTriggers ครั้งเดียว)
+ *
+ * วิธีติดตั้ง
+ * 1) วางโค้ดนี้แทนของเดิมทั้งหมด
+ * 2) แก้ NOTIFY_EMAIL (และ SPREADSHEET_ID ถ้าสคริปต์ไม่ได้ผูกกับชีต)
+ * 3) ค่าส่งด้านล่างต้องตรงกับในหน้าเว็บ (index.html)
+ * 4) บันทึก > เลือกฟังก์ชัน setupTriggers > เรียกใช้ > อนุญาตสิทธิ์
+ * 5) Deploy > Manage deployments > แก้ deployment เดิม
+ *    > Version: New version > Deploy (URL เดิมจะใช้ต่อได้)
+ */
+
+const NOTIFY_EMAIL = "YOUR_EMAIL@gmail.com"; // <-- เปลี่ยนเป็นอีเมลที่จะรับแจ้งเตือน
+const SHOP_NAME = "RUSTY.WORK";
+const SHOP_IG = "https://www.instagram.com/rusty.work_/";
+const ORDERS_SHEET_NAME = "Orders";
+const MARK_SOLD_ON_ORDER = false; // true = ตั้ง sold=TRUE ให้อัตโนมัติทันทีที่มีออเดอร์ (กันขายซ้ำ)
+
+// ถ้าสคริปต์ไม่ได้ผูกกับชีต (สร้างจาก script.google.com โดยตรง) ให้ใส่ ID ชีตตรงนี้
+// ID คือตัวอักษรยาวๆ ในลิงก์ตอนเปิดชีตแก้ไข ระหว่าง /d/ กับ /edit (ไม่ใช่ลิงก์ publish ที่ขึ้นต้น 2PACX)
+// ถ้าสคริปต์ผูกกับชีตอยู่แล้ว ปล่อยว่างไว้ได้
+const SPREADSHEET_ID = "";
+
+// ค่าจัดส่ง ต้องตั้งให้ตรงกับ index.html
+const SHIPPING_FIRST_ITEM = 60;  // ชิ้นแรก
+const SHIPPING_EACH_EXTRA = 20;  // ชิ้นถัดไปชิ้นละ
+const FREE_SHIPPING_OVER = 0;    // ส่งฟรีเมื่อยอดสินค้าถึงเท่านี้ (0 = ไม่มีส่งฟรี)
+
+// หัวคอลัมน์ของแท็บ Orders (ห้ามเปลี่ยนชื่อ tracking / shipNotified เพราะสคริปต์ใช้อ้างอิง)
+const ORDER_HEADERS = [
+  "time", "orderCode", "name", "phone", "email", "contact", "address",
+  "items", "subtotal", "shipping", "total", "status", "tracking", "shipNotified"
+];
+const STATUS_OPTIONS = ["รอตรวจสลิป", "ชำระแล้ว", "จัดส่งแล้ว", "ยกเลิก"];
+
+function ss_() {
+  return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActive();
+}
+
+/* ---------- Webhook ---------- */
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+
+    const data = JSON.parse(e.postData.contents);
+    const name = clean_(data.name);
+    const phone = clean_(data.phone);
+    const email = clean_(data.email);
+    const contact = clean_(data.contact);
+    const address = clean_(data.address);
+    const orderCode = clean_(data.orderCode) || ("RW-" + Date.now());
+    const itemIds = Array.isArray(data.itemIds) ? data.itemIds.map(clean_).filter(Boolean) : [];
+
+    if (!name || !phone || !address) return json_({ ok: false, error: "ข้อมูลผู้รับไม่ครบ" });
+    if (!email && !contact) return json_({ ok: false, error: "กรุณาระบุอีเมลหรือ LINE/IG อย่างน้อย 1 ช่อง" });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json_({ ok: false, error: "รูปแบบอีเมลไม่ถูกต้อง" });
+    if (itemIds.length === 0) return json_({ ok: false, error: "ไม่มีสินค้าในคำสั่งซื้อ" });
+    if (!data.slipBase64) return json_({ ok: false, error: "ไม่พบไฟล์สลิป" });
+
+    // 1) ตรวจสินค้าและคำนวณยอดจากชีต (ไม่ซ้ำกัน)
+    const stock = readStock_();
+    const seen = {};
+    const lines = [];
+    let subtotal = 0;
+    for (const id of itemIds) {
+      const key = id.toLowerCase();
+      if (seen[key]) return json_({ ok: false, error: "สินค้า " + id + " ซ้ำในคำสั่งซื้อ" });
+      seen[key] = true;
+      const row = stock.byId[key];
+      if (!row) return json_({ ok: false, error: "ไม่พบสินค้า " + id });
+      if (row.sold) return json_({ ok: false, error: "สินค้า " + id + " ขายไปแล้ว" });
+      lines.push(row);
+      subtotal += row.price;
+    }
+    const shipping = calcShipping_(lines.length, subtotal);
+    const total = subtotal + shipping;
+
+    // 2) เตรียมสลิป
+    const mime = clean_(data.slipMime) || "image/jpeg";
+    const ext = (mime.split("/")[1] || "jpg").replace("jpeg", "jpg");
+    const slipBlob = Utilities
+      .newBlob(Utilities.base64Decode(data.slipBase64), mime, orderCode + "-slip." + ext);
+
+    // 3) บันทึกลงชีต Orders
+    const sh = ensureOrdersSheet_();
+    appendOrderRow_(sh, {
+      time: new Date(),
+      orderCode: orderCode,
+      name: name,
+      phone: phone,
+      email: email,
+      contact: contact,
+      address: address,
+      items: lines.map(function (l) { return l.id + " - " + l.title; }).join(" | "),
+      subtotal: subtotal,
+      shipping: shipping,
+      total: total,
+      status: STATUS_OPTIONS[0],
+      tracking: "",
+      shipNotified: ""
+    });
+
+    // 4) ตั้ง sold อัตโนมัติ (ถ้าเปิดใช้)
+    if (MARK_SOLD_ON_ORDER) markSold_(stock, lines);
+
+    // 5) ส่งอีเมล — ถ้าส่งไม่สำเร็จ ไม่ทำให้ออเดอร์ล้ม
+    const order = {
+      orderCode: orderCode, name: name, phone: phone, email: email, contact: contact,
+      address: address, lines: lines, subtotal: subtotal, shipping: shipping, total: total,
+      slipBlob: slipBlob, clientTotal: Number(data.total) || 0
+    };
+    try { sendOwnerEmail_(order); } catch (err1) { console.error("Owner email failed: " + err1); }
+    if (email) {
+      try { sendCustomerConfirmEmail_(order); } catch (err2) { console.error("Customer email failed: " + err2); }
+    }
+
+    return json_({ ok: true, orderCode: orderCode, subtotal: subtotal, shipping: shipping, total: total });
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, error: String(err && err.message ? err.message : err) });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+// ใช้ทดสอบว่า deploy แล้วเข้าถึงได้ และใช้ขอสิทธิ์ครั้งแรก
+function doGet() {
+  return json_({ ok: true, service: SHOP_NAME + " order webhook" });
+}
+
+/* ---------- แจ้งเลขพัสดุอัตโนมัติ ---------- */
+
+// รันครั้งเดียวเพื่อสร้างตัวจับการแก้ไขชีต (ต้องเป็น installable trigger ถึงจะส่งอีเมลได้)
+function setupTriggers() {
+  const ss = ss_();
+  const exists = ScriptApp.getProjectTriggers().some(function (t) {
+    return t.getHandlerFunction() === "onOrderEdit";
+  });
+  if (!exists) {
+    ScriptApp.newTrigger("onOrderEdit").forSpreadsheet(ss).onEdit().create();
+  }
+  ensureOrdersSheet_();
+  console.log(exists ? "trigger มีอยู่แล้ว" : "สร้าง trigger เรียบร้อย");
+}
+
+function onOrderEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    const sh = e.range.getSheet();
+    if (sh.getName() !== ORDERS_SHEET_NAME) return;
+
+    const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    const col = function (h) { return headers.indexOf(h) + 1; };
+    const cTracking = col("tracking");
+    const cNotified = col("shipNotified");
+    if (cTracking < 1 || cNotified < 1) return;
+
+    // ทำงานเฉพาะเมื่อแก้คอลัมน์ tracking
+    const editedFrom = e.range.getColumn();
+    const editedTo = editedFrom + e.range.getNumColumns() - 1;
+    if (cTracking < editedFrom || cTracking > editedTo) return;
+
+    const firstRow = Math.max(2, e.range.getRow());
+    const lastRow = e.range.getRow() + e.range.getNumRows() - 1;
+    for (let r = firstRow; r <= lastRow; r++) {
+      const rowVals = sh.getRange(r, 1, 1, headers.length).getValues()[0];
+      const get = function (h) { return rowVals[headers.indexOf(h)]; };
+
+      const tracking = String(get("tracking") || "").trim();
+      const notified = String(get("shipNotified") || "").trim();
+      if (!tracking || notified) continue;
+
+      const email = String(get("email") || "").trim();
+      if (!email) {
+        sh.getRange(r, cNotified).setValue("ไม่มีอีเมล — แจ้งทาง LINE/IG: " + String(get("contact") || "-"));
+        continue;
+      }
+
+      sendShippingEmail_({
+        orderCode: String(get("orderCode")),
+        name: String(get("name")),
+        email: email,
+        items: String(get("items")),
+        tracking: tracking
+      });
+      sh.getRange(r, cNotified).setValue(new Date());
+      const cStatus = col("status");
+      if (cStatus > 0) sh.getRange(r, cStatus).setValue("จัดส่งแล้ว");
+    }
+  } catch (err) {
+    console.error("onOrderEdit failed: " + err);
+  }
+}
+
+/* ---------- Email ---------- */
+
+function thb_(n) {
+  return "฿" + Number(n).toLocaleString("en-US");
+}
+
+function itemsTableHtml_(o) {
+  const rows = o.lines.map(function (l) {
+    return "<tr><td style='padding:6px 10px;border-bottom:1px solid #eee;'><b>" + esc_(l.id) + "</b><br>" +
+      esc_(l.title) + "</td><td style='padding:6px 10px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap;'>" +
+      thb_(l.price) + "</td></tr>";
+  }).join("");
+  return "<table style='width:100%;border-collapse:collapse;'>" + rows +
+    "<tr><td style='padding:6px 10px;text-align:right;color:#666;'>ค่าสินค้า</td><td style='padding:6px 10px;text-align:right;'>" + thb_(o.subtotal) + "</td></tr>" +
+    "<tr><td style='padding:6px 10px;text-align:right;color:#666;'>ค่าจัดส่ง</td><td style='padding:6px 10px;text-align:right;'>" + (o.shipping ? thb_(o.shipping) : "ฟรี") + "</td></tr>" +
+    "<tr><td style='padding:8px 10px;text-align:right;'><b>ยอดรวม</b></td><td style='padding:8px 10px;text-align:right;'><b>" + thb_(o.total) + "</b></td></tr></table>";
+}
+
+function itemsText_(o) {
+  return o.lines.map(function (l) { return l.id + " - " + l.title + " (" + thb_(l.price) + ")"; }).join("\n") +
+    "\nค่าสินค้า " + thb_(o.subtotal) + "\nค่าจัดส่ง " + (o.shipping ? thb_(o.shipping) : "ฟรี") +
+    "\nยอดรวม " + thb_(o.total);
+}
+
+// แจ้งร้าน
+function sendOwnerEmail_(o) {
+  const mismatch = o.clientTotal && o.clientTotal !== o.total
+    ? "<p style='color:#c92a2a;'><b>⚠ ยอดจากหน้าเว็บ (" + thb_(o.clientTotal) + ") ไม่ตรงกับยอดที่คำนวณจากชีต (" + thb_(o.total) + ") ตรวจสลิปให้ดี</b></p>"
+    : "";
+
+  const html =
+    "<div style='font-family:Arial,sans-serif;font-size:14px;color:#222;max-width:560px;'>" +
+    "<h2 style='margin:0 0 4px;'>🛍️ ออเดอร์ใหม่ " + esc_(o.orderCode) + "</h2>" +
+    "<p style='margin:0 0 12px;color:#666;'>" + SHOP_NAME + " — แนบสลิปการโอนมาในอีเมลนี้แล้ว</p>" +
+    mismatch + itemsTableHtml_(o) +
+    "<h3 style='margin:16px 0 4px;'>ผู้รับ<
+18:17 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀ /**
+ * RUSTY.WORK — Order webhook (Google Apps Script)
+ *
+ * ทำอะไรบ้าง
+ * - ตรวจสินค้า/ราคาจากชีตสต็อก (แท็บแรก) และคำนวณค่าส่งเอง ไม่เชื่อยอดจากหน้าเว็บ
+ * - บันทึกออเดอร์ลงแท็บ "Orders" (สร้างและเติมหัวคอลัมน์ให้อัตโนมัติ)
+ * - ส่งอีเมลแจ้งร้านเข้า Gmail พร้อมแนบสลิป
+ * - ส่งอีเมลยืนยันออเดอร์ให้ลูกค้า (ถ้าลูกค้ากรอกอีเมล)
+ * - เมื่อกรอกเลขพัสดุในคอลัมน์ tracking ของแท็บ Orders จะส่งอีเมลแจ้งลูกค้าอัตโนมัติ
+ *   (ต้องรันฟังก์ชัน setupTriggers ครั้งเดียว)
+ *
+ * วิธีติดตั้ง
+ * 1) วางโค้ดนี้แทนของเดิมทั้งหมด
+ * 2) แก้ NOTIFY_EMAIL (และ SPREADSHEET_ID ถ้าสคริปต์ไม่ได้ผูกกับชีต)
+ * 3) ค่าส่งด้านล่างต้องตรงกับในหน้าเว็บ (index.html)
+ * 4) บันทึก > เลือกฟังก์ชัน setupTriggers > เรียกใช้ > อนุญาตสิทธิ์
+ * 5) Deploy > Manage deployments > แก้ deployment เดิม
+ *    > Version: New version > Deploy (URL เดิมจะใช้ต่อได้)
+ */
+
+const NOTIFY_EMAIL = "YOUR_EMAIL@gmail.com"; // <-- เปลี่ยนเป็นอีเมลที่จะรับแจ้งเตือน
+const SHOP_NAME = "RUSTY.WORK";
+const SHOP_IG = "https://www.instagram.com/rusty.work_/";
+const ORDERS_SHEET_NAME = "Orders";
+const MARK_SOLD_ON_ORDER = false; // true = ตั้ง sold=TRUE ให้อัตโนมัติทันทีที่มีออเดอร์ (กันขายซ้ำ)
+
+// ถ้าสคริปต์ไม่ได้ผูกกับชีต (สร้างจาก script.google.com โดยตรง) ให้ใส่ ID ชีตตรงนี้
+// ID คือตัวอักษรยาวๆ ในลิงก์ตอนเปิดชีตแก้ไข ระหว่าง /d/ กับ /edit (ไม่ใช่ลิงก์ publish ที่ขึ้นต้น 2PACX)
+// ถ้าสคริปต์ผูกกับชีตอยู่แล้ว ปล่อยว่างไว้ได้
+const SPREADSHEET_ID = "";
+
+// ค่าจัดส่ง ต้องตั้งให้ตรงกับ index.html
+const SHIPPING_FIRST_ITEM = 60;  // ชิ้นแรก
+const SHIPPING_EACH_EXTRA = 20;  // ชิ้นถัดไปชิ้นละ
+const FREE_SHIPPING_OVER = 0;    // ส่งฟรีเมื่อยอดสินค้าถึงเท่านี้ (0 = ไม่มีส่งฟรี)
+
+// หัวคอลัมน์ของแท็บ Orders (ห้ามเปลี่ยนชื่อ tracking / shipNotified เพราะสคริปต์ใช้อ้างอิง)
+const ORDER_HEADERS = [
+  "time", "orderCode", "name", "phone", "email", "contact", "address",
+  "items", "subtotal", "shipping", "total", "status", "tracking", "shipNotified"
+];
+const STATUS_OPTIONS = ["รอตรวจสลิป", "ชำระแล้ว", "จัดส่งแล้ว", "ยกเลิก"];
+
+function ss_() {
+  return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActive();
+}
+
+/* ---------- Webhook ---------- */
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+
+    const data = JSON.parse(e.postData.contents);
+    const name = clean_(data.name);
+    const phone = clean_(data.phone);
+    const email = clean_(data.email);
+    const contact = clean_(data.contact);
+    const address = clean_(data.address);
+    const orderCode = clean_(data.orderCode) || ("RW-" + Date.now());
+    const itemIds = Array.isArray(data.itemIds) ? data.itemIds.map(clean_).filter(Boolean) : [];
+
+    if (!name || !phone || !address) return json_({ ok: false, error: "ข้อมูลผู้รับไม่ครบ" });
+    if (!email && !contact) return json_({ ok: false, error: "กรุณาระบุอีเมลหรือ LINE/IG อย่างน้อย 1 ช่อง" });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json_({ ok: false, error: "รูปแบบอีเมลไม่ถูกต้อง" });
+    if (itemIds.length === 0) return json_({ ok: false, error: "ไม่มีสินค้าในคำสั่งซื้อ" });
+    if (!data.slipBase64) return json_({ ok: false, error: "ไม่พบไฟล์สลิป" });
+
+    // 1) ตรวจสินค้าและคำนวณยอดจากชีต (ไม่ซ้ำกัน)
+    const stock = readStock_();
+    const seen = {};
+    const lines = [];
+    let subtotal = 0;
+    for (const id of itemIds) {
+      const key = id.toLowerCase();
+      if (seen[key]) return json_({ ok: false, error: "สินค้า " + id + " ซ้ำในคำสั่งซื้อ" });
+      seen[key] = true;
+      const row = stock.byId[key];
+      if (!row) return json_({ ok: false, error: "ไม่พบสินค้า " + id });
+      if (row.sold) return json_({ ok: false, error: "สินค้า " + id + " ขายไปแล้ว" });
+      lines.push(row);
+      subtotal += row.price;
+    }
+    const shipping = calcShipping_(lines.length, subtotal);
+    const total = subtotal + shipping;
+
+    // 2) เตรียมสลิป
+    const mime = clean_(data.slipMime) || "image/jpeg";
+    const ext = (mime.split("/")[1] || "jpg").replace("jpeg", "jpg");
+    const slipBlob = Utilities
+      .newBlob(Utilities.base64Decode(data.slipBase64), mime, orderCode + "-slip." + ext);
+
+    // 3) บันทึกลงชีต Orders
+    const sh = ensureOrdersSheet_();
+    appendOrderRow_(sh, {
+      time: new Date(),
+      orderCode: orderCode,
+      name: name,
+      phone: phone,
+      email: email,
+      contact: contact,
+      address: address,
+      items: lines.map(function (l) { return l.id + " - " + l.title; }).join(" | "),
+      subtotal: subtotal,
+      shipping: shipping,
+      total: total,
+      status: STATUS_OPTIONS[0],
+      tracking: "",
+      shipNotified: ""
+    });
+
+    // 4) ตั้ง sold อัตโนมัติ (ถ้าเปิดใช้)
+    if (MARK_SOLD_ON_ORDER) markSold_(stock, lines);
+
+    // 5) ส่งอีเมล — ถ้าส่งไม่สำเร็จ ไม่ทำให้ออเดอร์ล้ม
+    const order = {
+      orderCode: orderCode, name: name, phone: phone, email: email, contact: contact,
+      address: address, lines: lines, subtotal: subtotal, shipping: shipping, total: total,
+      slipBlob: slipBlob, clientTotal: Number(data.total) || 0
+    };
+    try { sendOwnerEmail_(order); } catch (err1) { console.error("Owner email failed: " + err1); }
+    if (email) {
+      try { sendCustomerConfirmEmail_(order); } catch (err2) { console.error("Customer email failed: " + err2); }
+    }
+
+    return json_({ ok: true, orderCode: orderCode, subtotal: subtotal, shipping: shipping, total: total });
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, error: String(err && err.message ? err.message : err) });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+// ใช้ทดสอบว่า deploy แล้วเข้าถึงได้ และใช้ขอสิทธิ์ครั้งแรก
+function doGet() {
+  return json_({ ok: true, service: SHOP_NAME + " order webhook" });
+}
+
+/* ---------- แจ้งเลขพัสดุอัตโนมัติ ---------- */
+
+// รันครั้งเดียวเพื่อสร้างตัวจับการแก้ไขชีต (ต้องเป็น installable trigger ถึงจะส่งอีเมลได้)
+function setupTriggers() {
+  const ss = ss_();
+  const exists = ScriptApp.getProjectTriggers().some(function (t) {
+    return t.getHandlerFunction() === "onOrderEdit";
+  });
+  if (!exists) {
+    ScriptApp.newTrigger("onOrderEdit").forSpreadsheet(ss).onEdit().create();
+  }
+  ensureOrdersSheet_();
+  console.log(exists ? "trigger มีอยู่แล้ว" : "สร้าง trigger เรียบร้อย");
+}
+
+function onOrderEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    const sh = e.range.getSheet();
+    if (sh.getName() !== ORDERS_SHEET_NAME) return;
+
+    const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    const col = function (h) { return headers.indexOf(h) + 1; };
+    const cTracking = col("tracking");
+    const cNotified = col("shipNotified");
+    if (cTracking < 1 || cNotified < 1) return;
+
+    // ทำงานเฉพาะเมื่อแก้คอลัมน์ tracking
+    const editedFrom = e.range.getColumn();
+    const editedTo = editedFrom + e.range.getNumColumns() - 1;
+    if (cTracking < editedFrom || cTracking > editedTo) return;
+
+    const firstRow = Math.max(2, e.range.getRow());
+    const lastRow = e.range.getRow() + e.range.getNumRows() - 1;
+    for (let r = firstRow; r <= lastRow; r++) {
+      const rowVals = sh.getRange(r, 1, 1, headers.length).getValues()[0];
+      const get = function (h) { return rowVals[headers.indexOf(h)]; };
+
+      const tracking = String(get("tracking") || "").trim();
+      const notified = String(get("shipNotified") || "").trim();
+      if (!tracking || notified) continue;
+
+      const email = String(get("email") || "").trim();
+      if (!email) {
+        sh.getRange(r, cNotified).setValue("ไม่มีอีเมล — แจ้งทาง LINE/IG: " + String(get("contact") || "-"));
+        continue;
+      }
+
+      sendShippingEmail_({
+        orderCode: String(get("orderCode")),
+        name: String(get("name")),
+        email: email,
+        items: String(get("items")),
+        tracking: tracking
+      });
+      sh.getRange(r, cNotified).setValue(new Date());
+      const cStatus = col("status");
+      if (cStatus > 0) sh.getRange(r, cStatus).setValue("จัดส่งแล้ว");
+    }
+  } catch (err) {
+    console.error("onOrderEdit failed: " + err);
+  }
+}
+
+/* ---------- Email ---------- */
+
+function thb_(n) {
+  return "฿" + Number(n).toLocaleString("en-US");
+}
+
+function itemsTableHtml_(o) {
+  const rows = o.lines.map(function (l) {
+    return "<tr><td style='padding:6px 10px;border-bottom:1px solid #eee;'><b>" + esc_(l.id) + "</b><br>" +
+      esc_(l.title) + "</td><td style='padding:6px 10px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap;'>" +
+      thb_(l.price) + "</td></tr>";
+  }).join("");
+  return "<table style='width:100%;border-collapse:collapse;'>" + rows +
+    "<tr><td style='padding:6px 10px;text-align:right;color:#666;'>ค่าสินค้า</td><td style='padding:6px 10px;text-align:right;'>" + thb_(o.subtotal) + "</td></tr>" +
+    "<tr><td style='padding:6px 10px;text-align:right;color:#666;'>ค่าจัดส่ง</td><td style='padding:6px 10px;text-align:right;'>" + (o.shipping ? thb_(o.shipping) : "ฟรี") + "</td></tr>" +
+    "<tr><td style='padding:8px 10px;text-align:right;'><b>ยอดรวม</b></td><td style='padding:8px 10px;text-align:right;'><b>" + thb_(o.total) + "</b></td></tr></table>";
+}
+
+function itemsText_(o) {
+  return o.lines.map(function (l) { return l.id + " - " + l.title + " (" + thb_(l.price) + ")"; }).join("\n") +
+    "\nค่าสินค้า " + thb_(o.subtotal) + "\nค่าจัดส่ง " + (o.shipping ? thb_(o.shipping) : "ฟรี") +
+    "\nยอดรวม " + thb_(o.total);
+}
+
+// แจ้งร้าน
+function sendOwnerEmail_(o) {
+  const mismatch = o.clientTotal && o.clientTotal !== o.total
+    ? "<p style='color:#c92a2a;'><b>⚠ ยอดจากหน้าเว็บ (" + thb_(o.clientTotal) + ") ไม่ตรงกับยอดที่คำนวณจากชีต (" + thb_(o.total) + ") ตรวจสลิปให้ดี</b></p>"
+    : "";
+
+  const html =
+    "<div style='font-family:Arial,sans-serif;font-size:14px;color:#222;max-width:560px;'>" +
+    "<h2 style='margin:0 0 4px;'>🛍️ ออเดอร์ใหม่ " + esc_(o.orderCode) + "</h2>" +
+    "<p style='margin:0 0 12px;color:#666;'>" + SHOP_NAME + " — แนบสลิปการโอนมาในอีเมลนี้แล้ว</p>" +
+    mismatch + itemsTableHtml_(o) +
+    "<h3 style='margin:16px 0 4px;'>ผู้รับ<
+18:25 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀     "<h3 style='margin:16px 0 4px;'>ผู้รับ</h3>" +
+    "<p style='margin:0;'>" + esc_(o.name) + "<br>โทร " + esc_(o.phone) +
+      (o.email ? "<br>อีเมล " + esc_(o.email) : "") +
+      (o.contact ? "<br>LINE/IG: " + esc_(o.contact) : "") + "</p>" +
+    "<h3 style='margin:16px 0 4px;'>ที่อยู่จัดส่ง</h3>" +
+    "<p style='margin:0;white-space:pre-line;'>" + esc_(o.address) + "</p>" +
+    "</div>";
+
+  const text =
+    "ออเดอร์ใหม่ " + o.orderCode + "\n\n" + itemsText_(o) +
+    "\n\nผู้รับ: " + o.name + "\nโทร: " + o.phone +
+    (o.email ? "\nอีเมล: " + o.email : "") +
+    (o.contact ? "\nLINE/IG: " + o.contact : "") +
+    "\n\nที่อยู่:\n" + o.address +
+    (o.clientTotal && o.clientTotal !== o.total
+      ? "\n\n⚠ ยอดจากหน้าเว็บ (" + thb_(o.clientTotal) + ") ไม่ตรงกับยอดที่คำนวณจากชีต (" + thb_(o.total) + ")"
+      : "");
+
+  MailApp.sendEmail({
+    to: NOTIFY_EMAIL,
+    subject: "[" + SHOP_NAME + "] ออเดอร์ใหม่ " + o.orderCode + " — " + thb_(o.total),
+    body: text,
+    htmlBody: html,
+    attachments: [o.slipBlob],
+    name: SHOP_NAME + " Orders"
+  });
+}
+
+// ยืนยันออเดอร์ให้ลูกค้า
+function sendCustomerConfirmEmail_(o) {
+  const html =
+    "<div style='font-family:Arial,sans-serif;font-size:14px;color:#222;max-width:560px;'>" +
+    "<h2 style='margin:0 0 4px;'>ขอบคุณที่สั่งซื้อกับ " + SHOP_NAME + "</h2>" +
+    "<p style='margin:0 0 12px;color:#666;'>เลขที่ออเดอร์ <b>" + esc_(o.orderCode) + "</b></p>" +
+    "<p>สวัสดีคุณ " + esc_(o.name) + " เราได้รับออเดอร์และสลิปของคุณแล้ว ร้านจะตรวจสอบการโอนและแจ้งเลขพัสดุให้ทราบอีกครั้งเมื่อจัดส่ง</p>" +
+    itemsTableHtml_(o) +
+    "<h3 style='margin:16px 0 4px;'>ที่อยู่จัดส่ง</h3>" +
+    "<p style='margin:0;white-space:pre-line;'>" + esc_(o.address) + "</p>" +
+    "<p style='margin-top:16px;color:#666;'>มีคำถามติดต่อได้ที่ <a href='" + SHOP_IG + "'>Instagram ของร้าน</a></p>" +
+    "</div>";
+
+  const text =
+    "ขอบคุณที่สั่งซื้อกับ " + SHOP_NAME + "\nเลขที่ออเดอร์ " + o.orderCode + "\n\n" +
+    itemsText_(o) + "\n\nที่อยู่จัดส่ง:\n" + o.address +
+    "\n\nร้านจะตรวจสอบการโอนและแจ้งเลขพัสดุให้อีกครั้งเมื่อจัดส่ง\nติดต่อร้าน: " + SHOP_IG;
+
+  MailApp.sendEmail({
+    to: o.email,
+    subject: "[" + SHOP_NAME + "] ได้รับออเดอร์ " + o.orderCode + " แล้ว",
+    body: text,
+    htmlBody: html,
+    replyTo: NOTIFY_EMAIL,
+    name: SHOP_NAME
+  });
+}
+
+// แจ้งเลขพัสดุให้ลูกค้า
+function sendShippingEmail_(o) {
+  const itemsHtml = o.items.split(" | ").map(function (s) {
+    return "<li>" + esc_(s) + "</li>";
+  }).join("");
+
+  const html =
+    "<div style='font-family:Arial,sans-serif;font-size:14px;color:#222;max-width:560px;'>" +
+    "<h2 style='margin:0 0 4px;'>📦 ออเดอร์ของคุณจัดส่งแล้ว</h2>" +
+    "<p style='margin:0 0 12px;color:#666;'>เลขที่ออเดอร์ <b>" + esc_(o.orderCode) + "</b></p>" +
+    "<p>สวัสดีคุณ " + esc_(o.name) + " ร้านจัดส่งสินค้าเรียบร้อยแล้ว</p>" +
+    "<p style='font-size:16px;'>เลขพัสดุ: <b>" + esc_(o.tracking) + "</b></p>" +
+    "<ul style='padding-left:18px;'>" + itemsHtml + "</ul>" +
+    "<p style='margin-top:16px;color:#666;'>ขอบคุณที่อุดหนุน " + SHOP_NAME + " <a href='" + SHOP_IG + "'>Instagram</a></p>" +
+    "</div>";
+
+  const text =
+    "ออเดอร์ " + o.orderCode + " จัดส่งแล้ว\nเลขพัสดุ: " + o.tracking + "\n\n" +
+    o.items.split(" | ").join("\n") + "\n\nขอบคุณที่อุดหนุน " + SHOP_NAME;
+
+  MailApp.sendEmail({
+    to: o.email,
+    subject: "[" + SHOP_NAME + "] จัดส่งแล้ว " + o.orderCode + " — เลขพัสดุ " + o.tracking,
+    body: text,
+    htmlBody: html,
+    replyTo: NOTIFY_EMAIL,
+    name: SHOP_NAME
+  });
+}
+
+/* ---------- Sheet helpers ---------- */
+
+// อ่านสต็อกจากแท็บแรก หาคอลัมน์จากชื่อหัว: id / title(name) / price / sold
+function readStock_() {
+  const sh = ss_().getSheets()[0];
+  const values = sh.getDataRange().getValues();
+  if (values.length < 2) throw new Error("ชีตสต็อกไม่มีข้อมูล");
+
+  const headers = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  const find = function (names) {
+    for (let i = 0; i < names.length; i++) {
+      const idx = headers.indexOf(names[i]);
+      if (idx >= 0) return idx;
+    }
+    return -1;
+  };
+  const cId = find(["id", "sku", "code"]);
+  const cTitle = find(["title", "name"]);
+  const cPrice = find(["price"]);
+  const cSold = find(["sold"]);
+  if (cId < 0 || cPrice < 0) throw new Error("ชีตสต็อกต้องมีคอลัมน์ id และ price");
+
+  const byId = {};
+  for (let r = 1; r < values.length; r++) {
+    const id = clean_(values[r][cId]);
+    if (!id) continue;
+    const soldRaw = cSold >= 0 ? values[r][cSold] : false;
+    const sold = soldRaw === true || String(soldRaw).trim().toLowerCase() === "true";
+    byId[id.toLowerCase()] = {
+      id: id,
+      title: cTitle >= 0 ? clean_(values[r][cTitle]) : "",
+      price: Number(String(values[r][cPrice]).replace(/[^0-9.]/g, "")) || 0,
+      sold: sold,
+      sheet: sh,
+      rowIndex: r + 1,
+      soldCol: cSold >= 0 ? cSold + 1 : 0
+    };
+  }
+  return { byId: byId };
+}
+
+function markSold_(stock, lines) {
+  lines.forEach(function (l) {
+    if (l.soldCol > 0) l.sheet.getRange(l.rowIndex, l.soldCol).setValue(true);
+  });
+}
+
+function ensureOrdersSheet_() {
+  const ss = ss_();
+  let sh = ss.getSheetByName(ORDERS_SHEET_NAME);
+  if (!sh) sh = ss.insertSheet(ORDERS_SHEET_NAME);
+
+  const lastCol = Math.max(sh.getLastColumn(), 1);
+  const existing = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+  const isEmpty = existing.every(function (h) { return h === ""; });
+
+  if (isEmpty) {
+    sh.getRange(1, 1, 1, ORDER_HEADERS.length).setValues([ORDER_HEADERS]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  } else {
+    ORDER_HEADERS.forEach(function (h) {
+      if (existing.indexOf(h) < 0) {
+        const c = sh.getLastColumn() + 1;
+        sh.getRange(1, c).setValue(h).setFontWeight("bold");
+        existing.push(h);
+      }
+    });
+  }
+
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  const cStatus = headers.indexOf("status") + 1;
+  if (cStatus > 0) {
+    const rule = SpreadsheetApp.newDataValidation()
+      .requireValueInList(STATUS_OPTIONS, true)
+      .setAllowInvalid(true)
+      .build();
+    sh.getRange(2, cStatus, Math.max(sh.getMaxRows() - 1, 1), 1).setDataValidation(rule);
+  }
+  return sh;
+}
+
+function appendOrderRow_(sh, obj) {
+  const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  const row = headers.map(function (h) {
+    return obj.hasOwnProperty(h) ? obj[h] : "";
+  });
+  const r = sh.getLastRow() + 1;
+
+  const cPhone = headers.indexOf("phone") + 1;
+  if (cPhone > 0) sh.getRange(r, cPhone).setNumberFormat("@");
+
+  sh.getRange(r, 1, 1, row.length).setValues([row]);
+}
+
+/* ---------- Utils ---------- */
+
+function calcShipping_(count, subtotal) {
+  if (count <= 0) return 0;
+  if (FREE_SHIPPING_OVER > 0 && subtotal >= FREE_SHIPPING_OVER) return 0;
+  return SHIPPING_FIRST_ITEM + SHIPPING_EACH_EXTRA * (count - 1);
+}
+
+function clean_(v) {
+  return v === null || v === undefined ? "" : String(v).trim();
+}
+
+function esc_(v) {
+  return String(v === null || v === undefined ? "" : v)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function json_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+2026.12.22 วันอังคาร
+03:17 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀ <style>
+  .page-shell { overflow-x: clip; }
+
+  /* รูปชิ้นถัดไป: มุมขวาล่าง ไม่มีกรอบและข้อความ */
+  .quick-next-garment,
+  .quick-next-garment:hover {
+    flex-direction: column;
+    align-self: flex-end;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .quick-next-garment::after {
+    content: "";
+    width: 70px;
+    height: 10px;
+    background: radial-gradient(ellipse, rgba(10,8,7,.55), transparent 70%);
+  }
+  .quick-next-garment .quick-thumb {
+    width: 110px;
+    height: 120px;
+    flex: 0 0 120px;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+    transition: transform .2s ease;
+  }
+  .quick-next-garment:hover .quick-thumb { transform: translate(-4px, -4px); }
+  .quick-thumb img { filter: drop-shadow(0 8px 8px rgba(0,0,0,.4)); }
+  .quick-thumb .img-placeholder,
+  .quick-thumb .img-placeholder strong { color: var(--ink-light); }
+  .quick-meta { display: none; }
+</style>
+
+<script>
+  $("quickNextBtn").setAttribute("aria-label", "ดูชิ้นถัดไป");
+
+  const originalStepItem = stepItem;
+
+  stepItem = function (delta) {
+    const box = $("garmentShowcase");
+    const stage = $("heroGarmentStage");
+    box.querySelectorAll(".stage-ghost").forEach((el) => el.remove());
+
+    if (getFilteredItems().length < 2 ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      originalStepItem(delta);
+      return;
+    }
+
+    // สำเนาชิ้นเดิมไว้เล่นแอนิเมชันขาออก
+    const ghost = stage.cloneNode(true);
+    ghost.removeAttribute("id");
+    ghost.classList.add("stage-ghost");
+    ghost.style.position = "absolute";
+    ghost.style.inset = "0";
+    box.appendChild(ghost);
+
+    originalStepItem(delta);
+
+    // ถัดไป: เข้าจากขวาล่าง ออกซ้ายบน / ย้อนกลับ: สลับทิศ
+    const x = box.offsetWidth * 0.7 * delta;
+    const y = box.offsetHeight * 0.5 * delta;
+    const timing = { duration: 600, easing: "cubic-bezier(.22,.8,.25,1)" };
+
+    stage.animate([
+      { transform: `translate(${x}px, ${y}px) scale(.35)`, opacity: 0 },
+      { transform: "translate(0, 0) scale(1)", opacity: 1 }
+    ], timing);
+
+    ghost.animate([
+      { transform: "translate(0, 0) scale(1)", opacity: 1 },
+      { transform: `translate(${-x}px, ${-y}px) scale(.6)`, opacity: 0 }
+    ], { ...timing, fill: "forwards" }).onfinish = () => ghost.remove();
+  };
+</script>
+03:33 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀ <style>
+  @media (max-width: 860px) {
+    .garment-showcase { max-width: 300px; }
+    #quickNextBtn {
+      position: absolute;
+      top: 280px;
+      right: 0;
+      margin: 0;
+      z-index: 2;
+    }
+    #quickNextBtn .quick-thumb {
+      width: 72px;
+      height: 80px;
+      flex-basis: 80px;
+    }
+    #quickNextBtn::after { width: 46px; height: 7px; }
+  }
+</style>
+
+<script>
+  const nextBtn = $("quickNextBtn");
+  const mobileView = matchMedia("(max-width: 860px)");
+
+  function placeNextBtn() {
+    const target = mobileView.matches ? ".hero-center" : ".hero-right";
+    document.querySelector(target).appendChild(nextBtn);
+  }
+
+  placeNextBtn();
+  mobileView.addEventListener("change", placeNextBtn);
+</script>
 </body>
 </html>
