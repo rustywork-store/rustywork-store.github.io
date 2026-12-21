@@ -4,6 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RUSTY.WORK — Studio Archive</title>
+  <meta name="description" content="RUSTY.WORK ร้านเสื้อผ้ามือสองและเวิร์กแวร์วินเทจ ทุกชิ้นมีเพียงชิ้นเดียว สั่งซื้อผ่านเว็บได้เลย" />
+  <meta name="theme-color" content="#3e312b" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="RUSTY.WORK" />
+  <meta property="og:locale" content="th_TH" />
+  <meta property="og:title" content="RUSTY.WORK — Studio Archive" />
+  <meta property="og:description" content="เสื้อผ้ามือสองและเวิร์กแวร์วินเทจ ทุกชิ้นมีเพียงชิ้นเดียว ตรวจสอบสินค้าก่อนซื้อทุกครั้ง" />
+  <meta property="og:url" content="https://rustywork-store.github.io/" />
+  <meta property="og:image" content="https://rustywork-store.github.io/og-cover.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="RUSTY.WORK — Studio Archive" />
+  <meta name="twitter:description" content="เสื้อผ้ามือสองและเวิร์กแวร์วินเทจ ทุกชิ้นมีเพียงชิ้นเดียว" />
+  <meta name="twitter:image" content="https://rustywork-store.github.io/og-cover.jpg" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233e312b'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Georgia,serif' font-weight='700' text-anchor='middle' fill='%23f6f1ed'%3ER%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1136,6 +1152,171 @@
       opacity: 1;
     }
 
+    /* แถบรูปย่อ + หมายเหตุตำหนิ */
+    .photo-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      max-width: 390px;
+    }
+
+    .photo-strip:empty {
+      display: none;
+    }
+
+    .photo-thumb {
+      width: 46px;
+      height: 56px;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(20, 15, 13, 0.38);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .photo-thumb .img-placeholder {
+      padding: 0;
+      font-size: 7px;
+      line-height: 1.1;
+    }
+
+    .photo-thumb.active {
+      border-color: var(--pill-white);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .flaw-note {
+      max-width: 250px;
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #ffd9a8;
+      background: rgba(255, 190, 110, 0.1);
+      border: 1px solid rgba(255, 190, 110, 0.3);
+      padding: 9px 12px;
+      border-radius: 12px;
+      text-align: left;
+    }
+
+    .flaw-note[hidden] {
+      display: none;
+    }
+
+    /* สรุปยอดในถุง */
+    .bag-summary {
+      margin: 10px 0 4px;
+      padding-top: 6px;
+      font-size: 13px;
+    }
+
+    .bag-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      color: var(--ink-soft);
+    }
+
+    .bag-line-total {
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line-subtle);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink-main);
+    }
+
+    .hint-text {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--ink-soft);
+      line-height: 1.4;
+    }
+
+    .terms-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin: 4px 0 12px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+
+    .terms-row input {
+      margin-top: 2px;
+      flex: 0 0 auto;
+    }
+
+    .terms-row a {
+      color: var(--ink-main);
+      font-weight: 700;
+    }
+
+    /* เงื่อนไขร้าน */
+    .policy-section {
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      scroll-margin-top: 84px;
+    }
+
+    .policy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .policy-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .policy-card h3 {
+      margin: 0 0 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--ink-light);
+    }
+
+    .policy-card p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+    }
+
+    .policy-card a {
+      color: var(--ink-light);
+      font-weight: 700;
+    }
+
+    .site-footer {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+
     /* Responsive สำหรับหน้าจอมือถือ */
     @media (max-width: 860px) {
       .navbar {
@@ -1317,6 +1498,7 @@
           <div id="heroGarmentStage" class="garment-card-stage"></div>
         </div>
         <div class="stage-floor-shadow"></div>
+        <div id="photoStrip" class="photo-strip" aria-label="รูปสินค้า"></div>
 
         <div class="center-controls">
           <button id="prevItemBtn" class="arrow-circle" type="button" aria-label="Previous item">&lt;</button>
@@ -1344,6 +1526,7 @@
           <div id="heroItemSpec" class="spec-preview">
             Size 30x30 · Waist (วัดจริง) 36" · Length (ยาว) 40" · Leg opening (ปลายขา) 9" · Condition 9/10
           </div>
+          <div id="heroItemFlaws" class="flaw-note" hidden></div>
         </div>
 
         <button id="quickNextBtn" class="quick-next-garment" type="button" title="ดูตัวถัดไป">
@@ -1364,6 +1547,41 @@
       </div>
       <div id="catalogGrid" class="catalog-grid"></div>
     </section>
+
+    <!-- เงื่อนไขการสั่งซื้อ (แก้ข้อความให้ตรงกับนโยบายจริงของร้าน) -->
+    <section id="policySection" class="policy-section">
+      <div class="catalog-head">
+        <span>เงื่อนไขการสั่งซื้อ · SHOP POLICY</span>
+      </div>
+      <div class="policy-grid">
+        <div class="policy-card">
+          <h3>สินค้ามือสอง</h3>
+          <p>สินค้าทุกชิ้นเป็นมือสอง สภาพตามรูปและรายละเอียดที่ระบุ มีชิ้นเดียวในสต็อก กรุณาตรวจสอบรูป ขนาด และหมายเหตุตำหนิก่อนสั่งซื้อทุกครั้ง</p>
+        </div>
+        <div class="policy-card">
+          <h3>การชำระเงิน</h3>
+          <p>โอนผ่านพร้อมเพย์หรือ K PLUS แล้วแนบสลิปตอนสั่งซื้อ ร้านจะตรวจสลิปและแจ้งยืนยันทางอีเมล / LINE / IG ที่คุณกรอกไว้</p>
+        </div>
+        <div class="policy-card">
+          <h3>การจัดส่ง</h3>
+          <p>จัดส่งภายใน 1–3 วันทำการหลังตรวจสลิป <span id="policyShippingText"></span> ร้านจะแจ้งเลขพัสดุให้เมื่อจัดส่งแล้ว</p>
+        </div>
+        <div class="policy-card">
+          <h3>การคืน / เปลี่ยนสินค้า</h3>
+          <p>ไม่รับคืนหรือเปลี่ยนสินค้า เว้นแต่สินค้าไม่ตรงกับที่ลงขาย หรือเสียหายจากการจัดส่ง โปรดแจ้งภายใน 24 ชั่วโมงหลังรับของ พร้อมวิดีโอตอนแกะพัสดุ</p>
+        </div>
+        <div class="policy-card">
+          <h3>ข้อมูลส่วนบุคคล (PDPA)</h3>
+          <p>ร้านเก็บชื่อ เบอร์โทร ที่อยู่ อีเมล/LINE และสลิปการโอน เพื่อยืนยันคำสั่งซื้อและจัดส่งสินค้าเท่านั้น ไม่เปิดเผยแก่บุคคลภายนอก ยกเว้นผู้ให้บริการขนส่ง หากต้องการลบข้อมูล ติดต่อร้านได้ทาง IG</p>
+        </div>
+        <div class="policy-card">
+          <h3>ติดต่อร้าน</h3>
+          <p>สอบถามสินค้า ขอรูปเพิ่ม หรือแจ้งปัญหา ทัก Instagram <a href="https://www.instagram.com/rusty.work_/" target="_blank" rel="noopener">@rusty.work_</a></p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">© RUSTY.WORK · ALL PIECES ARE PRE-OWNED</footer>
   </div>
 
   <div id="backdrop" class="backdrop" role="dialog" aria-modal="true">
@@ -1380,7 +1598,12 @@
     const KPLUS_ACCOUNT = "0731758743";
     const KPLUS_FORMATTED = "073-1-75874-3";
 
-    const SLIP_MAX_SIDE = 1400;     // ย่อรูปสลิปก่อนส่ง (พิกเซลด้านยาวสุด)
+    // ค่าจัดส่ง (ตัวเลขตัวอย่าง ปรับให้ตรงกับร้านจริง และต้องตั้งให้ตรงกับ Code.gs ฝั่ง Apps Script ด้วย)
+    const SHIPPING_FIRST_ITEM = 60;   // ชิ้นแรก
+    const SHIPPING_EACH_EXTRA = 20;   // ชิ้นถัดไปชิ้นละ
+    const FREE_SHIPPING_OVER = 0;     // ส่งฟรีเมื่อยอดสินค้าถึงเท่านี้ (0 = ไม่มีส่งฟรี)
+
+    const SLIP_MAX_SIDE = 1400;    // ย่อรูปสลิปก่อนส่ง (พิกเซลด้านยาวสุด)
     const SLIP_JPEG_QUALITY = 0.82;
     const SLIP_MAX_BYTES = 6 * 1024 * 1024; // กันไฟล์ใหญ่เกินกรณีย่อรูปไม่ได้
 
@@ -1409,8 +1632,35 @@
     let activeCategory = "all";
     let searchQuery = "";
     let activeIndex = 0;
-    let activeSide = "front";
+    let activePhoto = 0;
     let bag = [];
+
+    function calcShipping(count, subtotal) {
+      if (count <= 0) return 0;
+      if (FREE_SHIPPING_OVER > 0 && subtotal >= FREE_SHIPPING_OVER) return 0;
+      return SHIPPING_FIRST_ITEM + SHIPPING_EACH_EXTRA * (count - 1);
+    }
+
+    function bagTotals() {
+      const subtotal = bag.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      const shipping = calcShipping(bag.length, subtotal);
+      return { subtotal, shipping, total: subtotal + shipping };
+    }
+
+    function shippingPolicyText() {
+      let t = `ค่าจัดส่งชิ้นแรก ${formatPrice(SHIPPING_FIRST_ITEM)}`;
+      if (SHIPPING_EACH_EXTRA > 0) t += ` ชิ้นถัดไปชิ้นละ ${formatPrice(SHIPPING_EACH_EXTRA)}`;
+      if (FREE_SHIPPING_OVER > 0) t += ` ส่งฟรีเมื่อยอดสินค้าครบ ${formatPrice(FREE_SHIPPING_OVER)}`;
+      return t + "";
+    }
+
+    // รูปทั้งหมดของสินค้า: หน้า, หลัง (ถ้ามี), และรูปเพิ่มเติม (ตำหนิ/ป้าย/ใกล้ๆ)
+    function getPhotos(item) {
+      const list = [{ src: item.frontImg, label: "FRONT" }];
+      if (item.backImg) list.push({ src: item.backImg, label: "BACK" });
+      (item.extraImgs || []).forEach((src, i) => list.push({ src, label: `DETAIL ${i + 1}` }));
+      return list;
+    }
 
     const $ = (id) => document.getElementById(id);
 
@@ -1711,7 +1961,14 @@
           spec: obj.spec || "",
           sold: parseBoolean(obj.sold),
           frontImg: obj.frontimg || obj.front_img || "",
-          backImg: obj.backimg || obj.back_img || ""
+          backImg: obj.backimg || obj.back_img || "",
+          // รูปเพิ่มเติม: ใส่หลายไฟล์ในช่องเดียว คั่นด้วย | หรือ , เช่น IMG_1.png|IMG_2.png
+          extraImgs: String(obj.extraimgs || obj.extra_imgs || obj.moreimgs || obj.images || "")
+            .split(/[|,;\n]+/)
+            .map((s) => s.trim())
+            .filter(Boolean),
+          // ตำหนิ / หมายเหตุสภาพ
+          flaws: obj.flaws || obj.defects || obj.flaw || obj.note || obj.notes || ""
         };
       }).filter((x) => x.id || x.title);
     }
@@ -1734,7 +1991,7 @@
           items = parsed;
           if (!options.keepPosition) {
             activeIndex = 0;
-            activeSide = "front";
+            activePhoto = 0;
           }
           renderAll();
           if (notify) showToast("ซิงก์ข้อมูลจาก Google Sheets แล้ว");
@@ -1799,8 +2056,28 @@
         btn.onclick = () => {
           activeCategory = btn.dataset.cat;
           activeIndex = 0;
-          activeSide = "front";
+          activePhoto = 0;
           renderAll();
+        };
+      });
+    }
+
+    function renderPhotoStrip(photos) {
+      const strip = $("photoStrip");
+      if (photos.length <= 1) {
+        strip.innerHTML = "";
+        return;
+      }
+      strip.innerHTML = photos.map((p, i) => `
+        <button class="photo-thumb ${i === activePhoto ? "active" : ""}" type="button" data-photo="${i}" aria-label="${esc(p.label)}">
+          ${renderMedia(p.src, p.label, p.label)}
+        </button>
+      `).join("");
+      bindImgFallbacks(strip);
+      strip.querySelectorAll(".photo-thumb").forEach((btn) => {
+        btn.onclick = () => {
+          activePhoto = Number(btn.dataset.photo);
+          renderHeroStage();
         };
       });
     }
@@ -1817,6 +2094,8 @@
         $("heroAddBagBtn").disabled = true;
         $("heroCtaText").textContent = "Unavailable";
         $("optBackBtn").disabled = true;
+        $("photoStrip").innerHTML = "";
+        $("heroItemFlaws").hidden = true;
         $("quickNextThumb").innerHTML = "";
         $("quickNextCode").textContent = "NONE";
         applyDynamicToneFromImg(null);
@@ -1829,13 +2108,11 @@
       const current = list[activeIndex];
       const nextItem = list[(activeIndex + 1) % list.length];
 
-      // ถ้าไม่มีรูปด้านหลัง บังคับกลับมาด้านหน้า
-      if (activeSide === "back" && !current.backImg) activeSide = "front";
+      const photos = getPhotos(current);
+      if (activePhoto < 0 || activePhoto >= photos.length) activePhoto = 0;
+      const photo = photos[activePhoto];
 
-      const imgSrc = activeSide === "back" ? current.backImg : current.frontImg;
-      const sideText = activeSide === "back" ? "BACK" : "FRONT";
-
-      $("heroGarmentStage").innerHTML = renderMedia(imgSrc, current.id, sideText, true);
+      $("heroGarmentStage").innerHTML = renderMedia(photo.src, current.id, photo.label, true);
       $("heroGarmentStage").classList.toggle("is-sold", Boolean(current.sold));
       bindImgFallbacks($("heroGarmentStage"));
 
@@ -1857,11 +2134,20 @@
       $("heroItemTitle").textContent = current.title;
       $("heroItemSpec").textContent = current.spec || "สินค้ามือสองของแท้ 1-of-1 คัดสภาพพร้อมใช้งาน";
 
-      $("optFrontBtn").classList.toggle("active", activeSide === "front");
-      $("optBackBtn").classList.toggle("active", activeSide === "back");
+      $("optFrontBtn").classList.toggle("active", activePhoto === 0);
+      $("optBackBtn").classList.toggle("active", photo.label === "BACK");
       $("optBackBtn").disabled = !current.backImg;
       $("optBackBtn").title = current.backImg ? "" : "ยังไม่มีรูปด้านหลัง";
-      $("garmentShowcase").title = current.backImg ? "คลิกเพื่อสลับด้านหน้า / ด้านหลัง" : "";
+      $("garmentShowcase").title = photos.length > 1 ? "คลิกเพื่อดูรูปถัดไป" : "";
+      renderPhotoStrip(photos);
+
+      const flawEl = $("heroItemFlaws");
+      if (current.flaws) {
+        flawEl.textContent = "ตำหนิ / หมายเหตุ: " + current.flaws;
+        flawEl.hidden = false;
+      } else {
+        flawEl.hidden = true;
+      }
       $("optOneOfOneBtn").classList.add("active");
       $("optStatusBtn").textContent = current.sold ? "SOLD" : "READY";
       $("optStatusBtn").classList.toggle("active", !current.sold);
@@ -1908,7 +2194,7 @@
       $("catalogGrid").querySelectorAll(".archive-card").forEach((card) => {
         card.onclick = () => {
           activeIndex = Number(card.dataset.idx);
-          activeSide = "front";
+          activePhoto = 0;
           renderHeroStage();
           renderCatalogGrid();
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1950,11 +2236,15 @@
       const summaryText = [
         `สั่งซื้อสำเร็จ · เลขอ้างอิง ${order.orderCode}`,
         `สินค้า: ${order.itemsText}`,
+        `ค่าสินค้า: ${formatPrice(order.subtotal)}`,
+        `ค่าจัดส่ง: ${order.shipping ? formatPrice(order.shipping) : "ฟรี"}`,
         `ยอดชำระ: ${formatPrice(order.total)}`,
         `ผู้รับ: ${order.name} (${order.phone})`,
+        order.email ? `อีเมล: ${order.email}` : "",
+        order.contact ? `LINE/IG: ${order.contact}` : "",
         `ที่อยู่: ${order.address}`,
         `สถานะ: ส่งสลิปเข้าระบบแล้ว รอตรวจสอบ`
-      ].join("\n");
+      ].filter(Boolean).join("\n");
 
       openSheet(`
         <div class="sheet-top">
@@ -1967,6 +2257,7 @@
           <div style="font-size:16px;font-weight:800;color:var(--ink-main);">สั่งซื้อและส่งสลิปสำเร็จแล้ว</div>
           <div style="font-size:12px;color:var(--ink-soft);margin-top:4px;">
             ระบบได้รับข้อมูลและสลิปของคุณเรียบร้อย ทางร้านจะเร่งตรวจสอบและจัดส่งให้ครับ
+            ${order.email ? `<br />ร้านจะส่งอีเมลยืนยันไปที่ <strong>${esc(order.email)}</strong> (ถ้าไม่เจอ ลองดูในกล่องสแปม)` : ""}
           </div>
         </div>
 
@@ -1984,6 +2275,14 @@
             <strong class="val">${esc(order.itemsText)}</strong>
           </div>
           <div class="receipt-line">
+            <span class="lbl">ค่าสินค้า</span>
+            <span class="val">${formatPrice(order.subtotal)}</span>
+          </div>
+          <div class="receipt-line">
+            <span class="lbl">ค่าจัดส่ง</span>
+            <span class="val">${order.shipping ? formatPrice(order.shipping) : "ฟรี"}</span>
+          </div>
+          <div class="receipt-line">
             <span class="lbl">ยอดรวม</span>
             <strong class="val">${formatPrice(order.total)}</strong>
           </div>
@@ -1991,6 +2290,8 @@
             <span class="lbl">ผู้รับ</span>
             <strong class="val">${esc(order.name)} · ${esc(order.phone)}</strong>
           </div>
+          ${order.email ? `<div class="receipt-line"><span class="lbl">อีเมล</span><span class="val">${esc(order.email)}</span></div>` : ""}
+          ${order.contact ? `<div class="receipt-line"><span class="lbl">LINE / IG</span><span class="val">${esc(order.contact)}</span></div>` : ""}
           <div class="receipt-line">
             <span class="lbl">ที่อยู่จัดส่ง</span>
             <span class="val">${esc(order.address)}</span>
@@ -2018,7 +2319,7 @@
     }
 
     function openBagSheet() {
-      const total = bag.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      const { subtotal, shipping, total } = bagTotals();
       const qrSrc = `${REPO_BASE_URL}${QR_IMAGE_FILE}?v=${Date.now()}`;
 
       openSheet(`
@@ -2039,10 +2340,17 @@
               `).join("")
             : `<p style="color:var(--ink-soft);font-size:13px;">ยังไม่มีสินค้าในถุงครับ</p>`
         }
-        <div class="bag-total">
-          <span>ยอดรวม</span>
-          <span>${formatPrice(total)}</span>
-        </div>
+        ${
+          bag.length
+            ? `
+              <div class="bag-summary">
+                <div class="bag-line"><span>ค่าสินค้า</span><span>${formatPrice(subtotal)}</span></div>
+                <div class="bag-line"><span>ค่าจัดส่ง</span><span>${shipping ? formatPrice(shipping) : "ฟรี"}</span></div>
+                <div class="bag-line bag-line-total"><span>ยอดรวมที่ต้องชำระ</span><span>${formatPrice(total)}</span></div>
+              </div>
+            `
+            : ""
+        }
 
         ${
           bag.length
@@ -2079,6 +2387,15 @@
                   <input id="custPhone" name="phone" class="form-input" type="tel" required placeholder="08x-xxx-xxxx" />
                 </div>
                 <div class="form-group">
+                  <label class="form-label" for="custEmail">อีเมล (รับอีเมลยืนยันออเดอร์และเลขพัสดุ)</label>
+                  <input id="custEmail" name="email" class="form-input" type="email" autocomplete="email" placeholder="name@example.com" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="custContact">LINE ID / IG สำหรับติดต่อกลับ</label>
+                  <input id="custContact" name="contact" class="form-input" type="text" placeholder="@lineid หรือ @instagram" />
+                  <div class="hint-text">กรอกอีเมลหรือ LINE / IG อย่างน้อย 1 ช่อง เพื่อให้ร้านแจ้งสถานะและเลขพัสดุได้</div>
+                </div>
+                <div class="form-group">
                   <label class="form-label" for="custAddress">ที่อยู่จัดส่ง *</label>
                   <textarea id="custAddress" name="address" class="form-input" rows="2" required placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"></textarea>
                 </div>
@@ -2086,6 +2403,10 @@
                   <label class="form-label" for="slipFile">แนบรูปสลิปการโอนเงิน *</label>
                   <input id="slipFile" name="slip" class="form-input" type="file" accept="image/*" required />
                 </div>
+                <label class="terms-row">
+                  <input id="acceptTerms" name="terms" type="checkbox" required />
+                  <span>ฉันได้อ่านและยอมรับ <a href="#policySection" id="openPolicyLink">เงื่อนไขการสั่งซื้อ</a> (สินค้ามือสอง) และยินยอมให้ร้านเก็บชื่อ เบอร์โทร ที่อยู่ ใช้เพื่อจัดส่งสินค้าเท่านั้น</span>
+                </label>
                 <div id="formError" class="form-error" role="alert"></div>
                 <button id="submitOrderBtn" class="btn-primary" type="submit">ยืนยันคำสั่งซื้อ &amp; ส่งสลิป</button>
               </form>
@@ -2123,6 +2444,14 @@
         };
       }
 
+      if ($("openPolicyLink")) {
+        $("openPolicyLink").onclick = (e) => {
+          e.preventDefault();
+          closeSheet();
+          $("policySection").scrollIntoView({ behavior: "smooth" });
+        };
+      }
+
       const checkoutForm = $("checkoutForm");
       if (checkoutForm) {
         checkoutForm.onsubmit = async (e) => {
@@ -2133,6 +2462,22 @@
           const file = slipInput && slipInput.files ? slipInput.files[0] : null;
           if (!file) {
             showFormError("กรุณาแนบรูปสลิปก่อนครับ");
+            return;
+          }
+
+          const form0 = new FormData(checkoutForm);
+          const email = String(form0.get("email") || "").trim();
+          const contact = String(form0.get("contact") || "").trim();
+          if (!email && !contact) {
+            showFormError("กรุณากรอกอีเมลหรือ LINE ID / IG อย่างน้อย 1 ช่อง เพื่อให้ร้านติดต่อกลับได้");
+            return;
+          }
+          if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showFormError("รูปแบบอีเมลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง");
+            return;
+          }
+          if (!$("acceptTerms").checked) {
+            showFormError("กรุณาติ๊กยอมรับเงื่อนไขการสั่งซื้อก่อนครับ");
             return;
           }
 
@@ -2160,7 +2505,7 @@
 
             submitBtn.textContent = "กำลังส่งคำสั่งซื้อ...";
 
-            const currentTotal = bag.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+            const t = bagTotals();
             const slip = await slipToBase64(file);
             const fd = new FormData(checkoutForm);
             const orderCode = generateOrderCode();
@@ -2171,10 +2516,15 @@
               orderCode,
               name: String(fd.get("name") || "").trim(),
               phone: String(fd.get("phone") || "").trim(),
+              email,
+              contact,
               address: String(fd.get("address") || "").trim(),
               itemIds: bag.map((x) => x.id).filter(Boolean),
               itemsText,
-              total: currentTotal,
+              subtotal: t.subtotal,
+              shipping: t.shipping,
+              total: t.total,
+              acceptedTerms: true,
               slipBase64: slip.base64,
               slipMime: slip.mime
             };
@@ -2221,7 +2571,7 @@
       if (copyBtn) {
         copyBtn.onclick = async () => {
           const lines = bag.map((x, i) => `${i + 1}. ${x.id} - ${x.title} (${formatPrice(x.price)})`).join("\n");
-          const msg = `สั่งซื้อสินค้า RUSTY.WORK:\n${lines}\nรวม: ${formatPrice(total)}`;
+          const msg = `สั่งซื้อสินค้า RUSTY.WORK:\n${lines}\nค่าสินค้า: ${formatPrice(subtotal)}\nค่าจัดส่ง: ${shipping ? formatPrice(shipping) : "ฟรี"}\nรวมทั้งหมด: ${formatPrice(total)}`;
           try { await navigator.clipboard.writeText(msg); } catch (_) {}
           showToast("คัดลอกรายการในถุงแล้ว");
           window.open(IG_PROFILE_URL, "_blank", "noopener");
@@ -2235,7 +2585,7 @@
       searchQuery = "";
       $("searchInput").value = "";
       activeIndex = 0;
-      activeSide = "front";
+      activePhoto = 0;
       renderAll();
     });
 
@@ -2259,7 +2609,7 @@
       const list = getFilteredItems();
       if (!list.length) return;
       activeIndex = (activeIndex + delta + list.length) % list.length;
-      activeSide = "front";
+      activePhoto = 0;
       renderHeroStage();
       renderCatalogGrid();
     }
@@ -2271,23 +2621,24 @@
     $("garmentShowcase").addEventListener("click", () => {
       const cur = getFilteredItems()[activeIndex];
       if (!cur) return;
-      if (!cur.backImg) {
-        showToast("สินค้าชิ้นนี้ยังไม่มีรูปด้านหลัง");
+      const photos = getPhotos(cur);
+      if (photos.length <= 1) {
+        showToast("สินค้าชิ้นนี้มีรูปเดียว");
         return;
       }
-      activeSide = activeSide === "front" ? "back" : "front";
+      activePhoto = (activePhoto + 1) % photos.length;
       renderHeroStage();
     });
 
     $("optFrontBtn").addEventListener("click", () => {
-      activeSide = "front";
+      activePhoto = 0;
       renderHeroStage();
     });
 
     $("optBackBtn").addEventListener("click", () => {
       const cur = getFilteredItems()[activeIndex];
       if (!cur || !cur.backImg) return;
-      activeSide = "back";
+      activePhoto = 1;
       renderHeroStage();
     });
 
@@ -2318,6 +2669,8 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeSheet();
     });
+
+    $("policyShippingText").textContent = shippingPolicyText() + " ";
 
     renderAll();
 
