@@ -400,7 +400,7 @@
       background: var(--glass-btn);
     }
 
-    /* ตรงกลาง Showcase แบบตัดกรอบ ลอยพร้อมเงาและแสงฟุ้งด้านหลัง */
+    /* ตรงกลาง Showcase */
     .hero-center {
       display: flex;
       flex-direction: column;
@@ -629,6 +629,11 @@
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
     }
 
+    .circle-opt:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
     .spec-preview {
       max-width: 250px;
       font-size: 11.5px;
@@ -674,6 +679,16 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
+    }
+
+    .quick-thumb .img-placeholder {
+      padding: 2px;
+      font-size: 7px;
+      color: var(--pill-ink);
+    }
+
+    .quick-thumb .img-placeholder strong {
+      color: var(--pill-ink);
     }
 
     .quick-meta {
@@ -818,6 +833,15 @@
       color: var(--ink-light);
     }
 
+    .archive-sold-tag {
+      color: #ff8787;
+    }
+
+    .archive-one-tag {
+      font-size: 10.5px;
+      opacity: 0.8;
+    }
+
     /* Sheet Modal */
     .backdrop {
       position: fixed;
@@ -846,6 +870,14 @@
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
     }
 
+    .sheet .img-placeholder {
+      color: var(--ink-soft);
+    }
+
+    .sheet .img-placeholder strong {
+      color: var(--ink-main);
+    }
+
     .sheet-top {
       display: flex;
       align-items: center;
@@ -860,6 +892,28 @@
       font-weight: 600;
       color: var(--ink-soft);
       cursor: pointer;
+    }
+
+    .bag-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line-subtle);
+      font-size: 13px;
+      gap: 8px;
+    }
+
+    .bag-row-sub {
+      color: var(--ink-soft);
+      font-size: 12px;
+    }
+
+    .bag-total {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin: 12px 0 8px;
     }
 
     .pay-box {
@@ -935,9 +989,26 @@
       border-radius: 9px;
       border: 1px solid var(--line-subtle);
       background: #fff;
+      font-family: inherit;
       font-size: 12.5px;
       color: var(--ink-main);
       outline: none;
+    }
+
+    .form-error {
+      display: none;
+      margin-bottom: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(201, 42, 42, 0.08);
+      border: 1px solid rgba(201, 42, 42, 0.28);
+      color: var(--accent-sold);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .form-error.show {
+      display: block;
     }
 
     .btn-primary {
@@ -947,6 +1018,7 @@
       border: 0;
       background: #2b211c;
       color: #fff;
+      font-family: inherit;
       font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
@@ -965,10 +1037,23 @@
       border: 1px solid var(--line-subtle);
       background: #fff;
       color: var(--ink-main);
+      font-family: inherit;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       margin-bottom: 8px;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .alt-order-note {
+      margin: 6px 0 6px;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      text-align: center;
     }
 
     .success-banner {
@@ -1017,6 +1102,16 @@
       border-bottom: 0;
     }
 
+    .receipt-line .lbl {
+      color: var(--ink-soft);
+    }
+
+    .receipt-line .val {
+      text-align: right;
+      max-width: 65%;
+      word-break: break-word;
+    }
+
     .toast {
       position: fixed;
       top: 68px;
@@ -1033,6 +1128,8 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
     }
 
     .toast.show {
@@ -1145,7 +1242,7 @@
     <div class="preloader-status">LOADING ARCHIVE...</div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <div class="sticky-header">
     <header class="navbar">
@@ -1196,7 +1293,7 @@
             คัดสรรเสื้อผ้ามือสองและเวิร์กแวร์วินเทจของแท้ที่มีเพียงชิ้นเดียวในสต็อก ตรวจสอบสภาพและวัดขนาดจริงทุกตัวก่อนลงขาย
           </p>
           <button id="heroAddBagBtn" class="cta-pill" type="button">
-            <span id="heroCtaText">Get the look</span>
+            <span id="heroCtaText">Add to Bag</span>
             <span>&gt;</span>
           </button>
         </div>
@@ -1283,6 +1380,10 @@
     const KPLUS_ACCOUNT = "0731758743";
     const KPLUS_FORMATTED = "073-1-75874-3";
 
+    const SLIP_MAX_SIDE = 1400;     // ย่อรูปสลิปก่อนส่ง (พิกเซลด้านยาวสุด)
+    const SLIP_JPEG_QUALITY = 0.82;
+    const SLIP_MAX_BYTES = 6 * 1024 * 1024; // กันไฟล์ใหญ่เกินกรณีย่อรูปไม่ได้
+
     const FALLBACK_ITEMS = [
       {
         id: "B136 MOS",
@@ -1313,6 +1414,29 @@
 
     const $ = (id) => document.getElementById(id);
 
+    /* ---------- Helpers ---------- */
+
+    // กัน XSS: escape ข้อความก่อนแทรกลง innerHTML ทุกครั้ง
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
+    // คีย์ระบุตัวสินค้า (สินค้าเป็น 1-of-1 จึงใช้ id เป็นหลัก)
+    function itemKey(item) {
+      return String(item.id || item.title || "").trim().toLowerCase();
+    }
+
+    function inBag(item) {
+      const k = itemKey(item);
+      return bag.some((x) => itemKey(x) === k);
+    }
+
     function hidePreloader() {
       const el = $("preloader");
       if (el && !el.classList.contains("hide")) {
@@ -1325,7 +1449,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
     }
 
     function formatPrice(num) {
@@ -1345,27 +1469,44 @@
       return REPO_BASE_URL + raw.replace(/^\.?\//, "");
     }
 
-    function handleImgError(imgEl, code, side) {
+    function placeholderHTML(code, side) {
+      return `<div class="img-placeholder"><strong>${esc(code || "ITEM")}</strong>${esc(side || "PHOTO")}</div>`;
+    }
+
+    // สร้าง <img> โดยไม่ใช้ inline handler (ผูก error ด้วย bindImgFallbacks หลัง render)
+    // cors = true สำหรับรูปที่ต้องอ่านพิกเซล (hero) เพื่อไม่ให้ canvas โดน tainted
+    function renderMedia(src, fallbackCode, sideLabel, cors = false) {
+      const cleanSrc = normalizeImgPath(src);
+      if (!cleanSrc) return placeholderHTML(fallbackCode, sideLabel);
+      return `<img src="${esc(cleanSrc)}" alt="${esc(fallbackCode)} ${esc(sideLabel)}" data-code="${esc(fallbackCode)}" data-side="${esc(sideLabel)}"${cors ? ' crossorigin="anonymous"' : ""} />`;
+    }
+
+    function handleImgError(img) {
+      // ถ้าโหลดแบบ CORS ไม่ได้ ลองใหม่แบบปกติหนึ่งครั้งก่อน (ภาพยังแสดง แค่ไม่เปลี่ยนสีพื้นหลัง)
+      if (img.hasAttribute("crossorigin") && !img.dataset.retried) {
+        img.dataset.retried = "1";
+        img.removeAttribute("crossorigin");
+        const s = img.src;
+        img.src = "";
+        img.src = s;
+        return;
+      }
+      const wasHero = Boolean(img.closest("#heroGarmentStage"));
       const box = document.createElement("div");
       box.className = "img-placeholder";
       const strong = document.createElement("strong");
-      strong.textContent = code || "ITEM";
+      strong.textContent = img.dataset.code || "ITEM";
       box.appendChild(strong);
-      box.appendChild(document.createTextNode(side || "PHOTO"));
-      if (imgEl && imgEl.parentNode) {
-        imgEl.parentNode.replaceChild(box, imgEl);
-      }
+      box.appendChild(document.createTextNode(img.dataset.side || "PHOTO"));
+      if (img.parentNode) img.parentNode.replaceChild(box, img);
+      if (wasHero) applyDynamicToneFromImg(null);
     }
 
-    function renderMedia(src, fallbackCode, sideLabel) {
-      const cleanSrc = normalizeImgPath(src);
-      if (!cleanSrc) {
-        return `<div class="img-placeholder"><strong>${fallbackCode}</strong>${sideLabel}</div>`;
-      }
-      const safeSrc = cleanSrc.replace(/"/g, "&quot;");
-      const safeCode = String(fallbackCode || "").replace(/'/g, "");
-      const safeSide = String(sideLabel || "").replace(/'/g, "");
-      return `<img src="${safeSrc}" alt="${safeCode} ${safeSide}" onerror="handleImgError(this, '${safeCode}', '${safeSide}')" />`;
+    function bindImgFallbacks(root) {
+      if (!root) return;
+      root.querySelectorAll("img[data-code]").forEach((img) => {
+        img.addEventListener("error", () => handleImgError(img));
+      });
     }
 
     function applyDynamicToneFromImg(imgEl) {
@@ -1390,7 +1531,7 @@
         const canvas = document.createElement("canvas");
         canvas.width = 24;
         canvas.height = 24;
-        const ctx = canvas.getContext("2d");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
         ctx.drawImage(imgEl, 0, 0, 24, 24);
         const data = ctx.getImageData(0, 0, 24, 24).data;
 
@@ -1471,6 +1612,37 @@
       });
     }
 
+    // ย่อรูปสลิปด้วย canvas ก่อนส่ง เพื่อลดขนาดและกันเกินลิมิต Apps Script
+    async function slipToBase64(file) {
+      let url = "";
+      try {
+        url = URL.createObjectURL(file);
+        const img = await new Promise((resolve, reject) => {
+          const i = new Image();
+          i.onload = () => resolve(i);
+          i.onerror = reject;
+          i.src = url;
+        });
+        const scale = Math.min(1, SLIP_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", SLIP_JPEG_QUALITY);
+        return { base64: dataUrl.split(",")[1] || "", mime: "image/jpeg" };
+      } catch (_) {
+        if (file.size > SLIP_MAX_BYTES) {
+          throw new Error("ไฟล์สลิปใหญ่เกินไป กรุณาลดขนาดรูปแล้วลองใหม่");
+        }
+        return fileToBase64(file);
+      } finally {
+        if (url) URL.revokeObjectURL(url);
+      }
+    }
+
     function generateOrderCode() {
       const now = new Date();
       const y = now.getFullYear();
@@ -1479,6 +1651,8 @@
       const rand = Math.floor(1000 + Math.random() * 9000);
       return `RW-${y}${m}${d}-${rand}`;
     }
+
+    /* ---------- CSV / Sync ---------- */
 
     function parseCSV(text) {
       const rows = [];
@@ -1542,30 +1716,55 @@
       }).filter((x) => x.id || x.title);
     }
 
-    async function syncFromSheet(notify = false) {
+    // คืนค่า true เมื่อดึงข้อมูลสำเร็จ, false เมื่อไม่สำเร็จ
+    // options.keepPosition = true เพื่อไม่รีเซ็ตตำแหน่งสินค้าที่กำลังดู
+    async function syncFromSheet(notify = false, options = {}) {
       if (!SHEET_CSV_URL) {
         renderAll();
         if (notify) showToast("กำลังใช้ข้อมูลตั้งต้น");
-        return;
+        return false;
       }
       try {
         const sep = SHEET_CSV_URL.includes("?") ? "&" : "?";
         const res = await fetch(`${SHEET_CSV_URL}${sep}_ts=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const csv = await res.text();
         const parsed = parseCSV(csv);
         if (parsed.length > 0) {
           items = parsed;
-          activeIndex = 0;
-          activeSide = "front";
+          if (!options.keepPosition) {
+            activeIndex = 0;
+            activeSide = "front";
+          }
           renderAll();
           if (notify) showToast("ซิงก์ข้อมูลจาก Google Sheets แล้ว");
-        } else if (notify) {
-          showToast("ไม่พบแถวข้อมูลในชีต");
+          return true;
         }
+        if (notify) showToast("ไม่พบแถวข้อมูลในชีต");
+        return false;
       } catch (_) {
         if (notify) showToast("ซิงก์ไม่สำเร็จ ตรวจสอบลิงก์ CSV");
+        return false;
       }
     }
+
+    // ซิงก์สต็อกล่าสุด แล้วเอาของที่ขายไปแล้ว/หายไปจากชีตออกจากถุง และอัปเดตราคาล่าสุด
+    async function reconcileBag() {
+      const ok = await syncFromSheet(false, { keepPosition: true });
+      if (!ok) return { ok: false, removed: [] };
+      const removed = [];
+      const fresh = [];
+      bag.forEach((b) => {
+        const latest = items.find((i) => itemKey(i) === itemKey(b));
+        if (!latest || latest.sold) removed.push(b);
+        else fresh.push(latest);
+      });
+      bag = fresh;
+      renderBagBadge();
+      return { ok: true, removed };
+    }
+
+    /* ---------- Filter / Render ---------- */
 
     function getFilteredItems() {
       return items.filter((item) => {
@@ -1573,7 +1772,7 @@
         if (activeCategory === "Archive / Sold") {
           catMatch = Boolean(item.sold);
         } else if (activeCategory !== "all") {
-          catMatch = item.category.toLowerCase() === activeCategory.toLowerCase() && !item.sold;
+          catMatch = String(item.category || "").toLowerCase() === activeCategory.toLowerCase() && !item.sold;
         }
 
         const q = searchQuery.trim().toLowerCase();
@@ -1591,8 +1790,8 @@
     function renderNavPills() {
       const wrap = $("navPills");
       wrap.innerHTML = CATEGORIES.map((cat) => `
-        <button class="nav-pill ${activeCategory === cat.key ? "active" : ""}" type="button" data-cat="${cat.key}">
-          ${cat.label}
+        <button class="nav-pill ${activeCategory === cat.key ? "active" : ""}" type="button" data-cat="${esc(cat.key)}">
+          ${esc(cat.label)}
         </button>
       `).join("");
 
@@ -1617,6 +1816,7 @@
         $("heroItemSpec").textContent = "ลองเลือกหมวด Home เพื่อดูสต็อกทั้งหมด";
         $("heroAddBagBtn").disabled = true;
         $("heroCtaText").textContent = "Unavailable";
+        $("optBackBtn").disabled = true;
         $("quickNextThumb").innerHTML = "";
         $("quickNextCode").textContent = "NONE";
         applyDynamicToneFromImg(null);
@@ -1628,18 +1828,23 @@
 
       const current = list[activeIndex];
       const nextItem = list[(activeIndex + 1) % list.length];
-      const imgSrc = activeSide === "back" && current.backImg ? current.backImg : current.frontImg;
+
+      // ถ้าไม่มีรูปด้านหลัง บังคับกลับมาด้านหน้า
+      if (activeSide === "back" && !current.backImg) activeSide = "front";
+
+      const imgSrc = activeSide === "back" ? current.backImg : current.frontImg;
       const sideText = activeSide === "back" ? "BACK" : "FRONT";
 
-      $("heroGarmentStage").innerHTML = renderMedia(imgSrc, current.id, sideText);
+      $("heroGarmentStage").innerHTML = renderMedia(imgSrc, current.id, sideText, true);
       $("heroGarmentStage").classList.toggle("is-sold", Boolean(current.sold));
+      bindImgFallbacks($("heroGarmentStage"));
 
       const heroImg = $("heroGarmentStage").querySelector("img");
       if (heroImg) {
-        heroImg.crossOrigin = "anonymous";
-        heroImg.addEventListener("load", () => applyDynamicToneFromImg(heroImg), { once: true });
         if (heroImg.complete && heroImg.naturalWidth) {
           applyDynamicToneFromImg(heroImg);
+        } else {
+          heroImg.addEventListener("load", () => applyDynamicToneFromImg(heroImg), { once: true });
         }
       } else {
         applyDynamicToneFromImg(null);
@@ -1654,21 +1859,31 @@
 
       $("optFrontBtn").classList.toggle("active", activeSide === "front");
       $("optBackBtn").classList.toggle("active", activeSide === "back");
+      $("optBackBtn").disabled = !current.backImg;
+      $("optBackBtn").title = current.backImg ? "" : "ยังไม่มีรูปด้านหลัง";
+      $("garmentShowcase").title = current.backImg ? "คลิกเพื่อสลับด้านหน้า / ด้านหลัง" : "";
       $("optOneOfOneBtn").classList.add("active");
       $("optStatusBtn").textContent = current.sold ? "SOLD" : "READY";
       $("optStatusBtn").classList.toggle("active", !current.sold);
 
       const ctaBtn = $("heroAddBagBtn");
+      const already = inBag(current);
       ctaBtn.disabled = Boolean(current.sold);
-      $("heroCtaText").textContent = current.sold ? "Sold Out" : "Add to Bag";
+      $("heroCtaText").textContent = current.sold ? "Sold Out" : (already ? "In Your Bag" : "Add to Bag");
       ctaBtn.onclick = () => {
         if (current.sold) return;
+        if (inBag(current)) {
+          showToast(`${current.id} อยู่ในถุงแล้ว (มีชิ้นเดียว)`);
+          return;
+        }
         bag.push(current);
         renderBagBadge();
+        renderHeroStage();
         showToast(`เพิ่ม ${current.id} ลงถุงแล้ว`);
       };
 
       $("quickNextThumb").innerHTML = renderMedia(nextItem.frontImg, nextItem.id, "NEXT");
+      bindImgFallbacks($("quickNextThumb"));
       $("quickNextCode").textContent = `${nextItem.id} (${activeIndex + 1}/${list.length})`;
     }
 
@@ -1679,14 +1894,16 @@
       $("catalogGrid").innerHTML = list.map((item, idx) => `
         <div class="archive-card ${idx === activeIndex ? "selected" : ""}" data-idx="${idx}">
           <div class="archive-thumb ${item.sold ? "is-sold" : ""}">${renderMedia(item.frontImg, item.id, "FRONT")}</div>
-          <div class="archive-code">${item.id}</div>
-          <div class="archive-title">${item.title}</div>
+          <div class="archive-code">${esc(item.id)}</div>
+          <div class="archive-title">${esc(item.title)}</div>
           <div class="archive-bottom">
             <span>${formatPrice(item.price)}</span>
-            ${item.sold ? `<span style="color:#ff8787;">SOLD</span>` : `<span style="font-size:10.5px;opacity:0.8;">1-OF-1</span>`}
+            ${item.sold ? `<span class="archive-sold-tag">SOLD</span>` : `<span class="archive-one-tag">1-OF-1</span>`}
           </div>
         </div>
       `).join("");
+
+      bindImgFallbacks($("catalogGrid"));
 
       $("catalogGrid").querySelectorAll(".archive-card").forEach((card) => {
         card.onclick = () => {
@@ -1710,13 +1927,23 @@
       renderBagBadge();
     }
 
+    /* ---------- Sheet / Modal ---------- */
+
     function openSheet(html) {
       $("sheet").innerHTML = html;
       $("backdrop").classList.add("open");
+      bindImgFallbacks($("sheet"));
     }
 
     function closeSheet() {
       $("backdrop").classList.remove("open");
+    }
+
+    function showFormError(msg) {
+      const el = $("formError");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle("show", Boolean(msg));
     }
 
     function openOrderSuccessSheet(order) {
@@ -1745,28 +1972,28 @@
 
         <div class="receipt-box">
           <div class="receipt-line">
-            <span style="color:var(--ink-soft);">เลขอ้างอิง</span>
-            <strong>${order.orderCode}</strong>
+            <span class="lbl">เลขอ้างอิง</span>
+            <strong class="val">${esc(order.orderCode)}</strong>
           </div>
           <div class="receipt-line">
-            <span style="color:var(--ink-soft);">สถานะ</span>
-            <strong style="color:var(--accent-ok);">รับคำสั่งซื้อแล้ว (แนบสลิปแล้ว)</strong>
+            <span class="lbl">สถานะ</span>
+            <strong class="val" style="color:var(--accent-ok);">รับคำสั่งซื้อแล้ว (แนบสลิปแล้ว)</strong>
           </div>
           <div class="receipt-line">
-            <span style="color:var(--ink-soft);">รายการสินค้า</span>
-            <strong style="text-align:right;max-width:65%;">${order.itemsText}</strong>
+            <span class="lbl">รายการสินค้า</span>
+            <strong class="val">${esc(order.itemsText)}</strong>
           </div>
           <div class="receipt-line">
-            <span style="color:var(--ink-soft);">ยอดรวม</span>
-            <strong>${formatPrice(order.total)}</strong>
+            <span class="lbl">ยอดรวม</span>
+            <strong class="val">${formatPrice(order.total)}</strong>
           </div>
           <div class="receipt-line">
-            <span style="color:var(--ink-soft);">ผู้รับ</span>
-            <strong style="text-align:right;max-width:65%;">${order.name} · ${order.phone}</strong>
+            <span class="lbl">ผู้รับ</span>
+            <strong class="val">${esc(order.name)} · ${esc(order.phone)}</strong>
           </div>
           <div class="receipt-line">
-            <span style="color:var(--ink-soft);">ที่อยู่จัดส่ง</span>
-            <span style="text-align:right;max-width:65%;">${order.address}</span>
+            <span class="lbl">ที่อยู่จัดส่ง</span>
+            <span class="val">${esc(order.address)}</span>
           </div>
         </div>
 
@@ -1802,17 +2029,17 @@
         ${
           bag.length
             ? bag.map((item, idx) => `
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line-subtle);font-size:13px;">
+                <div class="bag-row">
                   <div>
-                    <strong>${item.id}</strong> · ${item.title}
-                    <div style="color:var(--ink-soft);font-size:12px;">${formatPrice(item.price)}</div>
+                    <strong>${esc(item.id)}</strong> · ${esc(item.title)}
+                    <div class="bag-row-sub">${formatPrice(item.price)}</div>
                   </div>
                   <button class="close-btn" data-remove="${idx}" type="button">ลบ</button>
                 </div>
               `).join("")
             : `<p style="color:var(--ink-soft);font-size:13px;">ยังไม่มีสินค้าในถุงครับ</p>`
         }
-        <div style="display:flex;justify-content:space-between;font-weight:700;margin:12px 0 8px;">
+        <div class="bag-total">
           <span>ยอดรวม</span>
           <span>${formatPrice(total)}</span>
         </div>
@@ -1824,20 +2051,20 @@
                 <div style="font-weight:700;margin-bottom:8px;">สแกน QR พร้อมเพย์ (ระบุยอดเอง) หรือโอน K PLUS แล้วแนบสลิป</div>
                 <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
                   <div class="qr-img-box">
-                    <img src="${qrSrc}" alt="PromptPay QR" onerror="handleImgError(this, 'QR', '${QR_IMAGE_FILE}')" />
+                    <img src="${esc(qrSrc)}" alt="PromptPay QR" data-code="QR" data-side="${esc(QR_IMAGE_FILE)}" />
                   </div>
                   <div style="flex:1;line-height:1.45;">
-                    <div><strong>PromptPay:</strong> ${PROMPTPAY_ID}</div>
-                    <div><strong>K PLUS:</strong> ${KPLUS_FORMATTED}</div>
+                    <div><strong>PromptPay:</strong> ${esc(PROMPTPAY_ID)}</div>
+                    <div><strong>K PLUS:</strong> ${esc(KPLUS_FORMATTED)}</div>
                     <div style="color:var(--ink-soft);font-size:11px;">ยอดที่ต้องชำระ: ${formatPrice(total)}</div>
                   </div>
                 </div>
                 <div class="pay-row">
-                  <span>พร้อมเพย์: <strong>${PROMPTPAY_ID}</strong></span>
+                  <span>พร้อมเพย์: <strong>${esc(PROMPTPAY_ID)}</strong></span>
                   <button type="button" id="copyPpBtn" class="mini-copy-btn">คัดลอก</button>
                 </div>
                 <div class="pay-row">
-                  <span>K PLUS: <strong>${KPLUS_FORMATTED}</strong></span>
+                  <span>K PLUS: <strong>${esc(KPLUS_FORMATTED)}</strong></span>
                   <button type="button" id="copyKplusBtn" class="mini-copy-btn">คัดลอก</button>
                 </div>
               </div>
@@ -1859,15 +2086,17 @@
                   <label class="form-label" for="slipFile">แนบรูปสลิปการโอนเงิน *</label>
                   <input id="slipFile" name="slip" class="form-input" type="file" accept="image/*" required />
                 </div>
+                <div id="formError" class="form-error" role="alert"></div>
                 <button id="submitOrderBtn" class="btn-primary" type="submit">ยืนยันคำสั่งซื้อ &amp; ส่งสลิป</button>
               </form>
+
+              <div class="alt-order-note">หรือถ้าสะดวกสั่งผ่านแชท:</div>
+              <button id="copyAllBagBtn" class="btn-secondary" type="button">
+                คัดลอกรายการ &amp; สั่งทาง IG แทน
+              </button>
             `
             : ""
         }
-
-        <button id="copyAllBagBtn" class="btn-secondary" type="button" ${bag.length ? "" : "disabled"}>
-          คัดลอกรายการสั่งซื้อ &amp; เปิด IG
-        </button>
       `);
 
       $("closeSheetBtn").onclick = closeSheet;
@@ -1875,6 +2104,7 @@
         btn.onclick = () => {
           bag.splice(Number(btn.dataset.remove), 1);
           renderBagBadge();
+          renderHeroStage();
           openBagSheet();
         };
       });
@@ -1897,22 +2127,46 @@
       if (checkoutForm) {
         checkoutForm.onsubmit = async (e) => {
           e.preventDefault();
+          showFormError("");
+
           const slipInput = $("slipFile");
           const file = slipInput && slipInput.files ? slipInput.files[0] : null;
           if (!file) {
-            showToast("กรุณาแนบรูปสลิปก่อนครับ");
+            showFormError("กรุณาแนบรูปสลิปก่อนครับ");
             return;
           }
 
           const submitBtn = $("submitOrderBtn");
+          const originalLabel = submitBtn.textContent;
           submitBtn.disabled = true;
-          submitBtn.textContent = "กำลังส่งคำสั่งซื้อ...";
+          submitBtn.textContent = "กำลังตรวจสอบสต็อก...";
 
           try {
-            const slip = await fileToBase64(file);
+            // 1) เช็คสต็อกล่าสุดก่อนส่งเงินจริง (สินค้า 1-of-1 อาจถูกซื้อไปแล้ว)
+            const check = await reconcileBag();
+            if (!check.ok) {
+              throw new Error("ตรวจสอบสต็อกไม่สำเร็จ กรุณาลองใหม่อีกครั้งก่อนโอนเงิน");
+            }
+            if (check.removed.length > 0) {
+              const names = check.removed.map((x) => x.id || x.title).join(", ");
+              showToast(`ขออภัย ${names} ถูกขายไปแล้ว`);
+              openBagSheet();
+              showFormError(`สินค้าที่ถูกขายไปแล้วถูกนำออกจากถุง: ${names} กรุณาตรวจสอบรายการและยอดรวมใหม่ (ยังไม่ได้ส่งคำสั่งซื้อ)`);
+              return;
+            }
+            if (bag.length === 0) {
+              throw new Error("ไม่มีสินค้าในถุง");
+            }
+
+            submitBtn.textContent = "กำลังส่งคำสั่งซื้อ...";
+
+            const currentTotal = bag.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+            const slip = await slipToBase64(file);
             const fd = new FormData(checkoutForm);
             const orderCode = generateOrderCode();
             const itemsText = bag.map((x) => `${x.id ? x.id + " - " : ""}${x.title} (${formatPrice(x.price)})`).join(", ");
+
+            // หมายเหตุ: total ใช้แสดงผล/อ้างอิงเท่านั้น ฝั่ง Apps Script ต้องคำนวณยอดและเช็คสถานะ sold จากชีตด้วยตัวเอง
             const payload = {
               orderCode,
               name: String(fd.get("name") || "").trim(),
@@ -1920,7 +2174,7 @@
               address: String(fd.get("address") || "").trim(),
               itemIds: bag.map((x) => x.id).filter(Boolean),
               itemsText,
-              total,
+              total: currentTotal,
               slipBase64: slip.base64,
               slipMime: slip.mime
             };
@@ -1946,14 +2200,19 @@
 
             bag = [];
             renderBagBadge();
+            renderHeroStage();
             showToast("สั่งซื้อสำเร็จแล้ว");
             openOrderSuccessSheet(payload);
+            syncFromSheet(false, { keepPosition: true });
           } catch (err) {
             const msg = err && err.message ? err.message : "ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง";
-            alert("เกิดข้อผิดพลาด: " + msg);
+            showFormError("เกิดข้อผิดพลาด: " + msg);
             showToast("ส่งข้อมูลไม่สำเร็จ");
-            submitBtn.disabled = false;
-            submitBtn.textContent = "ยืนยันคำสั่งซื้อ & ส่งสลิป";
+            const btn = $("submitOrderBtn");
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = originalLabel;
+            }
           }
         };
       }
@@ -1970,10 +2229,11 @@
       }
     }
 
-    /* Event Listeners */
+    /* ---------- Event Listeners ---------- */
     $("brandHomeBtn").addEventListener("click", () => {
       activeCategory = "all";
       searchQuery = "";
+      $("searchInput").value = "";
       activeIndex = 0;
       activeSide = "front";
       renderAll();
@@ -1995,34 +2255,26 @@
     $("syncBtn").addEventListener("click", () => syncFromSheet(true));
     $("bagBtn").addEventListener("click", openBagSheet);
 
-    $("prevItemBtn").addEventListener("click", () => {
+    function stepItem(delta) {
       const list = getFilteredItems();
       if (!list.length) return;
-      activeIndex = (activeIndex - 1 + list.length) % list.length;
+      activeIndex = (activeIndex + delta + list.length) % list.length;
       activeSide = "front";
       renderHeroStage();
       renderCatalogGrid();
-    });
+    }
 
-    $("nextItemBtn").addEventListener("click", () => {
-      const list = getFilteredItems();
-      if (!list.length) return;
-      activeIndex = (activeIndex + 1) % list.length;
-      activeSide = "front";
-      renderHeroStage();
-      renderCatalogGrid();
-    });
-
-    $("quickNextBtn").addEventListener("click", () => {
-      const list = getFilteredItems();
-      if (!list.length) return;
-      activeIndex = (activeIndex + 1) % list.length;
-      activeSide = "front";
-      renderHeroStage();
-      renderCatalogGrid();
-    });
+    $("prevItemBtn").addEventListener("click", () => stepItem(-1));
+    $("nextItemBtn").addEventListener("click", () => stepItem(1));
+    $("quickNextBtn").addEventListener("click", () => stepItem(1));
 
     $("garmentShowcase").addEventListener("click", () => {
+      const cur = getFilteredItems()[activeIndex];
+      if (!cur) return;
+      if (!cur.backImg) {
+        showToast("สินค้าชิ้นนี้ยังไม่มีรูปด้านหลัง");
+        return;
+      }
       activeSide = activeSide === "front" ? "back" : "front";
       renderHeroStage();
     });
@@ -2033,6 +2285,8 @@
     });
 
     $("optBackBtn").addEventListener("click", () => {
+      const cur = getFilteredItems()[activeIndex];
+      if (!cur || !cur.backImg) return;
       activeSide = "back";
       renderHeroStage();
     });
@@ -2059,6 +2313,10 @@
 
     $("backdrop").addEventListener("click", (e) => {
       if (e.target === $("backdrop")) closeSheet();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeSheet();
     });
 
     renderAll();
