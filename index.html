@@ -2732,5 +2732,15 @@
       { ...timing, fill: "forwards" }).onfinish = () => ghost.remove();
   };
 </script>
+  style>
+  @media (max-width: 860px) {
+    .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .archive-card { padding: 7px; gap: 5px; }
+    .archive-code { font-size: 9px; }
+    .archive-title { font-size: 11px; }
+    .archive-bottom { font-size: 11px; }
+    .archive-thumb.is-sold::after { font-size: 9px; padding: 3px 8px; }
+  }
+</style>
 </body>
 </html>
